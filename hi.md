@@ -417,3 +417,14 @@ Seen live, in the response headers that `reverse-api-engineer` recorded for `htt
 - `alt-svc: h3` offers HTTP/3. The page itself did not offer it.
 - `timing-allow-origin` lists only `www.reddit.com` and `reddit.com`, which lets Reddit's own pages measure how fast these files load.
 - The page is the opposite: `cache-control: private, no-store`, so it is never kept.
+
+## 25. Some client logic is written once in Kotlin and compiled for the web
+
+_Seen 2026-12-30 06:15 UTC_
+
+From `@devvit/multiplatform` (published 14 August 2025) and `webDispatcher.js` in `@devvit/ui-renderer`.
+
+- The package is Kotlin code compiled to JavaScript. The comments call it "KMP", short for Kotlin Multiplatform.
+- It holds the **dispatcher** for the older kind of app post: the part that queues events, keeps the app's state and timers, and decides whether the device or the server runs the next step (observation 22).
+- The web client puts a thin adapter of its own around it. A comment there talks about waiting for "consensus across platforms", so presumably the mobile apps use the same Kotlin source.
+- The web package also still has the same logic in TypeScript. `devvit-surface` uses the Kotlin version and `devvit-custom-post` the TypeScript one. Which of them Reddit's site uses today is not visible here.
