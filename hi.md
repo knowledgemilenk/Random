@@ -214,3 +214,14 @@ From source comments in `@devvit/protos` that say where a definition was copied 
 - Shared tools named in comments: **Decider** picks which variant of an experiment a user gets, and **dynconfig** changes settings while services are running.
 
 Limit: this lists only the services that the developer platform happens to mention. The real number is certainly higher.
+
+## 14. Three official clients, one of them the web
+
+_Seen 2026-12-30 06:06 UTC_
+
+From `context.proto` in `@devvit/protos`.
+
+- The list of clients that can show an app is short: `ANDROID`, `IOS` and `SHREDDIT`. So the web site is treated as a client of the same backend, next to the two mobile apps.
+- Mobile versions are written as year, release number in that year, attempt and build number, such as 2025, release 1. The web client has a normal `major.minor.patch` version instead.
+- All three get posts from GraphQL. The app data of a post is passed through as an opaque block, so that, in the words of the schema, the backend and web view code can "update without client changes". That avoids waiting for app store releases.
+- Older structures are kept working and marked `deprecated`, since old mobile versions stay in use for a long time.
