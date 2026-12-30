@@ -123,7 +123,8 @@ From the `Listing` message and the route templates in `@devvit/protos`.
 
 - Lists come in one envelope: `{ "kind": "Listing", "data": { "after", "before", "children", "dist" } }`. `children` holds the items and `dist` counts them.
 - To get the next page, send the `after` value back as a parameter. `before` goes the other way.
-- The list routes share the same five parameters: `after`, `before`, `count`, `limit`, `show`. 22 of the 49 `GET` routes take both `after` and `before`.
+- The list routes share the same five parameters: `after`, `before`, `count`, `limit`, `show`. 22 of the 49 `GET` routes take both `after` and `before`, but one request may use only one of them.
+- A page of posts holds 25 items by default and 100 at most. The moderation log allows 500, and the flair list 1,000.
 - This suits a feed that changes all the time: a page number would shift when new posts arrive, a cursor does not.
 - Comments page differently. A long thread comes back with "more" entries, which hold only a `count` and a list of child ids. The client asks for those with `GET /api/morechildren`, giving the ids and the post's `link_id`.
 
@@ -279,7 +280,7 @@ Reddit names what happens with three words: who did it, what they did, and to wh
 
 - One event for an app can come from several real ones. "Post deleted" covers `delete` by the author and `remove`, `takedown` and `purge` by Reddit staff.
 - A deletion carries who did it (`USER`, `ADMIN`, `MODERATOR`) and a reason such as `SPAM` or `LEGAL`.
-- "Submitted" and "created" are two separate events for the same post, from different sources. An app that wants to react only once must pick one.
+- "Submitted" and "created" are two separate events for the same post. The library says that "created" comes "after safety delay". So a new post is first checked, and only then announced as created.
 - The same events go to two places: the gateway for apps, and the firehose for data customers.
 
 ## 18. Background work runs on Kafka, through a framework called Cloudroutines
@@ -296,16 +297,16 @@ From the `reddit.coreplatform.cloudroutines` schemas in the compiled set of `@de
 - Events use the open CloudEvents format as their envelope.
 - Work can also be scheduled for later, and an operation's state can be followed from pending to completed.
 
-## 19. A paid or approved data feed exists next to the public API
+## 19. A data feed under contract exists next to the public API
 
 _Seen 2026-12-30 06:08 UTC_
 
 From the `DataApiAdmin` service, `options.proto`, `filter.proto` and the research schemas in `@devvit/protos`.
 
-- Organizations can hold a **subscription** to a stream of Reddit data, called the firehose. Each has access tokens that can expire or be revoked, and an audit log.
+- Organizations can hold a **subscription** to a stream of Reddit data, called the firehose. An organization's record holds the end date of its contract, its subscriptions, and its access tokens, which expire and can be revoked.
 - A subscription chooses the event types, the subreddits, and one of three data tiers. The first tier gives the least data and the third the most.
 - Event types: posts created, edited, deleted and approved; the same for comments; votes; moderator actions; account deletions.
 - Each event type is also the name of a Redis stream, so Redis carries the feed.
-- Deletions are part of the feed, so that a customer can remove content that people deleted.
+- Deletions are part of the feed, presumably so that a customer can remove content that people deleted.
 - Researchers have their own records, separate from commercial organizations.
 - Items carry safety information for filtering: approval state, sexually explicit content, an abuse score for comments, and scores named "Perspective".
