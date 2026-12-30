@@ -52,3 +52,15 @@ This is the result of running `reverse-api-engineer agent` against `https://www.
 - So there are at least two levels of check: the silent JavaScript one that `curl` got (observation 3) and this one, meant for a person.
 
 I stopped there. Solving it, or disguising the browser so that it is not shown, would be getting around a check that says it is there to keep bots out. **Consequence for these notes:** the live pages could not be observed from here, so what follows comes from public sources, and each entry names its source.
+
+## 5. Reddit publishes its own service definitions
+
+_Seen 2026-12-30 06:04 UTC_
+
+Source for the next entries: the npm packages of Devvit, Reddit's developer platform. They are BSD-licensed and maintained by `@reddit.com` accounts, so this is Reddit describing itself. I read version 0.15.9.
+
+- `@devvit/protos` holds the raw Protocol Buffers schemas: 122 services with 554 methods.
+- The build settings in it show how they are used: one schema generates Go (gRPC and Connect) and TypeScript (typed clients and Twirp) code. So the platform's backend is Go, and its services talk over gRPC-style calls defined by shared schemas.
+- One group of 12 services, `devvit.plugin.redditapi.*`, wraps Reddit's own API. Each method carries the real HTTP method, path and parameters, and a link to the public API documentation.
+
+Limit: this shows what Devvit apps can reach. It is not a full list of what `www.reddit.com` or the mobile apps call.
