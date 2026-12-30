@@ -32,16 +32,6 @@ jobs:
           echo "SAFEREACH_TEST_ENGINE=cloak" >> "$GITHUB_ENV"
       - name: Real browser, sandbox on
         run: python -m unittest tests.test_browser -v
-      - name: TEMPORARY live test
-        if: matrix.browser == 'cloak'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          cd $env:RUNNER_TEMP
-          $run = "$env:GITHUB_WORKSPACE/run.py"
-          $exe = "$env:LOCALAPPDATA/safereach/browsers/cloak-146.0.7680.177.5/chrome.exe"
-          $env:SRC = $env:GITHUB_WORKSPACE
-          foreach ($m in "rules","open") { foreach ($p in "/OpenAI","/jack/status/20") { python "$env:GITHUB_WORKSPACE/tools/_diag.py" $m $p $exe } }
 
   audit:
     runs-on: windows-latest

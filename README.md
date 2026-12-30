@@ -25,7 +25,7 @@ python -m safereach import-session x           type your session keys at a hidde
 | `x` | `auth_token`, `ct0` |
 | `linkedin` | `li_at`, `JSESSIONID` |
 
-X shows profiles, posts and threads without a login. X search needs a login.
+X search needs a login. X sometimes shows profiles, posts and threads without one.
 
 `setup`, `login`, `import-session` and `skill` refuse to run without a terminal. This stops an accident, not a hostile agent:
 a program can imitate a terminal. Do not give the agent permission to run these commands.
@@ -51,7 +51,7 @@ Each command prints one JSON object. `--limit` is 1 to 25. Each command reads on
 | `error.code` | What the agent must do |
 |---|---|
 | `NEED_SETUP`, `NEED_LOGIN` | Ask the user to run the command in the message |
-| `RATE_LIMITED`, `BLOCKED` | Stop. The site is paused for one hour |
+| `RATE_LIMITED`, `BLOCKED` | Stop. The site is paused for one hour. If it is a check for a person, run `login SITE` and do the check |
 | `BUSY`, `TIMEOUT` | Try one more time later |
 | `SITE_CHANGED` | Tell the user: the tool needs a repair |
 | `NOT_FOUND`, `BAD_INPUT` | Correct the input |

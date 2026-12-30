@@ -61,7 +61,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "299bee9092ceebf35e1ac096326ab7aa034430816bfb3181d02efcd36a9a6264"
+              "content": "4b311817d6b4656eae7e57c5ae84ff5bf2498df6e0920c9eb333e2b8c4756ef8"
             }
           ]
         },
@@ -94,7 +94,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "4bb941e650e35fbe8d9f67dc8b6f01eb6701b4b4eaa7a029d179e3bf2e3c168c"
+              "content": "b02069110aaa12b15942cff074e88ffafbcab2ce6978eee42c579dd476b02e6e"
             }
           ]
         },
@@ -138,7 +138,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "995a9138a6620862128a7d1265a707ea2d1a61afb52f8957ef270a6b0cd710f4"
+              "content": "bb5fe2cf92572738a59da0226775df6b0aa16d7ede555982e5bf6b0241a103ac"
             }
           ]
         },
@@ -300,5 +300,5 @@
       ]
     }
   ],
-  "serialNumber": "urn:uuid:13707218-4cb7-56d5-86eb-70a91e08ac8f"
+  "serialNumber": "urn:uuid:2d1e7456-0389-51fa-9d20-f58ba6199c47"
 }

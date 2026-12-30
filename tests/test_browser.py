@@ -75,6 +75,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(X_POSTS)
         elif "/graphql/" in path:
             self._send(list(X_DATA.values())[int(path.split("/")[-2])][1])
+        elif path == "/checked":
+            self._send("<title>Just a moment...</title>", "text/html")
         elif host == "x.com" and path in X_DATA:
             if path == "/search" and "auth_token" not in self.headers.get("Cookie", ""):
                 return self._send("<p>Log in</p>", "text/html")
@@ -185,6 +187,8 @@ class RealBrowser(unittest.TestCase):
         self.assertTrue(self.main("logout", "x")["removed"])
         with mock.patch.object(x, "WAIT", 4):
             self.assertEqual(self.main("x", "search", "a")["error"]["code"], "NEED_LOGIN")
+            self.assertEqual(self.main("x", "profile", "checked")["error"]["code"], "BLOCKED")
+            self.assertEqual(self.main("x", "profile", "OpenAI")["error"]["code"], "RATE_LIMITED")
 
     @unittest.skipUnless(sys.platform == "win32" or os.environ.get("DISPLAY"), "needs a screen")
     def test_login_window(self):

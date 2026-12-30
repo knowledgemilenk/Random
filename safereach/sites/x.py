@@ -15,6 +15,11 @@ HOME = None  # each function opens the page that it needs
 WAIT = 30  # seconds for the page to get its data
 
 
+# The path, and if the page is a Cloudflare bot check. The tool never tries to pass a check.
+_WHERE = """() => [location.pathname, document.title === 'Just a moment...' ||
+  !!document.querySelector('script[src*="/challenge-platform/"][src*="/orchestrate/"]')]"""
+
+
 def _data(status: int, text: str):
     data = json_reply({"status": status, "text": text}, "X")
     return data if isinstance(data, dict) else {}
@@ -45,9 +50,9 @@ def _capture(browser, path: str, operations: str, use):
     result = browser.capture(path, rf"(?:/i/api)?/graphql/[A-Za-z0-9_-]+/(?:{operations})", use, WAIT)
     if result is not None:
         return result
-    landed = browser.evaluate("() => location.pathname")
-    if landed.startswith("/account/access"):
-        raise ReachError(BLOCKED, "X wants a verification. The user must do it: safereach login x")
+    landed, bot_check = browser.evaluate(_WHERE)
+    if bot_check or landed.startswith("/account/access"):
+        raise ReachError(BLOCKED, "X wants a check that a person must do. The user must run: safereach login x")
     if not browser.cookies().get("auth_token") or re.match(r"/(?:i/flow|login)", landed):
         raise ReachError(NEED_LOGIN, "X did not show the data without a login. The user must run: safereach login x")
     raise ReachError(SITE_CHANGED, "X: the page did not receive the expected data")

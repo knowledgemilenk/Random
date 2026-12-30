@@ -109,6 +109,7 @@ def _login(site: str) -> dict:
         browser.open(LOGIN_PAGES[site])
         _say("Log in in the browser window. Then close the window.")
         browser.wait_closed()
+        store.save(f"rate-{site}", {})  # a person did the check, so the pause can end
     return {"site": site, "next": "Run a read command to make sure that the login works"}
 
 

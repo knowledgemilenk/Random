@@ -24,7 +24,7 @@ HOSTS = {
 #: Extra hosts for the manual login window only (CAPTCHA and "sign in with" providers).
 LOGIN_HOSTS = (
     "*.google.com", "*.gstatic.com", "*.googleapis.com", "*.recaptcha.net", "*.hcaptcha.com",
-    "*.arkoselabs.com", "*.funcaptcha.com", "appleid.apple.com", "*.cdn-apple.com",
+    "*.arkoselabs.com", "*.funcaptcha.com", "challenges.cloudflare.com", "appleid.apple.com", "*.cdn-apple.com",
 )
 
 #: Hosts that send the data of the page. Browser.capture() reads replies only from these.
