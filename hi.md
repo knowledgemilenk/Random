@@ -225,3 +225,15 @@ From `context.proto` in `@devvit/protos`.
 - Mobile versions are written as year, release number in that year, attempt and build number, such as 2025, release 1. The web client has a normal `major.minor.patch` version instead.
 - All three get posts from GraphQL. The app data of a post is passed through as an opaque block, so that, in the words of the schema, the backend and web view code can "update without client changes". That avoids waiting for app store releases.
 - Older structures are kept working and marked `deprecated`, since old mobile versions stay in use for a long time.
+
+## 15. Interactive posts are small web pages in a frame, with a signed pass
+
+_Seen 2026-12-30 06:06 UTC_
+
+From `context.proto`, `surface.proto`, `post.proto` and `request_context.proto` in `@devvit/protos`.
+
+- An interactive post, such as a game, is a web page shown inside the post. It lives on its own domain, not on `reddit.com`: `https://{app}-{location}-{version}-webview.devvit.net/`. The separate domain keeps app code away from Reddit's cookies.
+- The page is opened with a signed token (a JWT) in the address. The token holds the app and its version, the post, the subreddit and the user. The app's server trusts the token, so the page cannot claim to be someone else.
+- The page never calls Reddit directly for actions such as "show a form" or "open this link". It sends a message to the client around it, called an **effect**, and the client does it.
+- Effects defined so far include showing a form or a message, going to an address, creating an order, subscribing to live updates, sharing, and entering full screen.
+- An app needs the user's agreement to act in their name. There are three permissions: submit a post, submit a comment, and subscribe to a subreddit.
