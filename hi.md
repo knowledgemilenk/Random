@@ -379,3 +379,28 @@ the post
 - Calls to the server use gRPC-web. They go to the gateway with the user's cookies, and only nine named headers are allowed through.
 - This older kind is being retired: 11 of its 13 event types are marked deprecated in the current schema (0.15.9).
 - The README names two web clients that load this runtime: `shreddit` and `d2x`. The second is presumably the earlier, React-based site.
+
+## 23. What Reddit gives an app, and what it checks
+
+_Seen 2026-12-30 06:14 UTC_
+
+From the `devvit.plugin` schemas in `@devvit/protos`. An app has no database or network of its own. It asks Reddit for each of these through a service.
+
+| Service | What the app gets |
+|---|---|
+| Redis | 42 commands. Keys are kept apart for each installation, unless the app asks for the area shared by all its installations. Each installation has a quota in MB. |
+| Scheduler | Run something once at a set time, or on a cron schedule. |
+| HTTP | Calls to outside addresses. The domain must be approved first: a request is pending, approved or denied, and has a named reviewer. |
+| External endpoints | An address on `devvit.net` that outside systems can call with a token. Tokens are either single-use and short-lived, or managed by the developer. |
+| Media | Give it a file's address, and it returns a Reddit media id and address. |
+| Payments | Products and orders. Prices are in gold, Reddit's own currency, which is the only one in the schema. |
+| Notifications | Push messages and a badge for games. People can opt in and out. |
+| Language models | Write text, or answer set questions about a text (yes or no, one of several, a score) with probabilities. The examples name models from Google and OpenAI. |
+| Reddit API | 197 methods, called as the app or, with permission, as the user. |
+
+**Checks on Reddit API calls.** Of the 151 methods that lead to a REST route:
+
+- 70 require that the subreddit in the call is the one where the app is installed.
+- 25 more require that the post or comment belongs to that subreddit.
+- 15 of these 95 only write a warning by default. A central switch can turn on refusal for chosen apps.
+- The other 56 have no such rule in the schema. Most of them read data, or handle moderator mail and private messages. The schema does not say what else the server checks.
