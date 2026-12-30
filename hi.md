@@ -38,3 +38,17 @@ _Seen 2026-12-30 05:58 UTC_
 - The page has a strict CSP (`default-src 'none'`), and scripts run only with a per-response nonce.
 - It sets one cookie at this point, `edgebucket`, valid for two years on `reddit.com`.
 - A real browser passes this step by itself. I did not write anything that solves it outside a browser.
+
+## 4. An automated browser gets a CAPTCHA on the first page
+
+_Seen 2026-12-30 06:01 UTC_
+
+This is the result of running `reverse-api-engineer agent` against `https://www.reddit.com/` with headless Chromium from a cloud IP address.
+
+- The page is titled "Reddit - Prove your humanity" and asks the visitor to complete a challenge "but not for bots".
+- It is Google reCAPTCHA. The widget sits in a form that posts to `/?captcha=1`, and its action name is `edge`.
+- The status is again `200`. The response carries `server-timing: reddit-ct;desc="dn=FT,p=IAD,cs=HIT"` and `cache-control: private, no-store`.
+- The page has no app code: no custom elements, no Reddit scripts, only the favicon from `www.redditstatic.com/shreddit/`.
+- So there are at least two levels of check: the silent JavaScript one that `curl` got (observation 3) and this one, meant for a person.
+
+I stopped there. Solving it, or disguising the browser so that it is not shown, would be getting around a check that says it is there to keep bots out. **Consequence for these notes:** the live pages could not be observed from here, so what follows comes from public sources, and each entry names its source.
