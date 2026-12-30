@@ -295,3 +295,17 @@ From the `reddit.coreplatform.cloudroutines` schemas in the compiled set of `@de
 - Past events can be replayed for a chosen time window, which allows a repair after a faulty release.
 - Events use the open CloudEvents format as their envelope.
 - Work can also be scheduled for later, and an operation's state can be followed from pending to completed.
+
+## 19. A paid or approved data feed exists next to the public API
+
+_Seen 2026-12-30 06:08 UTC_
+
+From the `DataApiAdmin` service, `options.proto`, `filter.proto` and the research schemas in `@devvit/protos`.
+
+- Organizations can hold a **subscription** to a stream of Reddit data, called the firehose. Each has access tokens that can expire or be revoked, and an audit log.
+- A subscription chooses the event types, the subreddits, and one of three data tiers. The first tier gives the least data and the third the most.
+- Event types: posts created, edited, deleted and approved; the same for comments; votes; moderator actions; account deletions.
+- Each event type is also the name of a Redis stream, so Redis carries the feed.
+- Deletions are part of the feed, so that a customer can remove content that people deleted.
+- Researchers have their own records, separate from commercial organizations.
+- Items carry safety information for filtering: approval state, sexually explicit content, an abuse score for comments, and scores named "Perspective".
