@@ -6,6 +6,44 @@ Each observation is added, committed and pushed as it is found, so this file is 
 
 **How this was done:** logged out, from a cloud machine, a small number of page loads. No login, no posting or voting, no bot checks worked around, and no posts, comments or usernames copied into this file. Cookie and token values are left out.
 
+## The structure in short
+
+Written last, from the observations below. Numbers in brackets point to them.
+
+```
+    web (Shreddit)       Android app        iOS app
+          └───────────────────┼────────────────┘
+                              ▼
+               Fastly: cache and bot checks
+                              │
+     ┌───────────────┬────────┴───────┬─────────────────┐
+     ▼               ▼                ▼                 ▼
+   pages          GraphQL          REST API         app gateway
+   www            gql-fed          oauth            devvit-gateway
+   Shreddit       federated        r2, the old      apps run in
+   server         graph            application       Kubernetes
+     └───────────────┴────────┬───────┴─────────────────┘
+                              ▼
+      separate services: accounts, media, awards, payments …
+                              │ events
+                              ▼
+      Kafka and Redis streams: background work, apps, data feed
+```
+
+- **Clients:** the web site, the Android app and the iOS app are three clients of one backend (14).
+- **Ways in:** people open pages, clients ask GraphQL, and programs use the REST API with OAuth (10, 11, 12).
+- **Data:** every object has a typed id such as `t3_…` for a post, and lists are paged with those ids (7, 8).
+- **Front end:** web components, drawn on the server first and by Lit in the browser (20).
+- **Backend:** r2, the old Python application, still stands behind the REST API. Newer services sit around it (12, 13, 28).
+- **Between services:** what happens is published as events, and other services react to them (17, 18, 19).
+- **Apps inside posts:** they get their own address, their own servers and a fixed set of services (15, 16, 22, 23).
+
+**What this is based on.** Seen live: the DNS records, robots.txt, the two bot checks, and the headers of the few files that loaded (1 to 4, 24, 31, and part of 26). Everything else comes from code and schemas that Reddit publishes for developers. The boxes are named in those sources. How they connect is partly my reading.
+
+**What is missing.** Normal page traffic. Reddit showed the automated browser a CAPTCHA (4), so the calls that the pages make while someone reads or posts were not observed.
+
+**How to fill that gap.** On your own computer with Google Chrome, start `reverse-api-engineer`, choose manual mode, and browse Reddit by hand while it records. The recording contains your own cookies and sign-in tokens, so keep it out of this repository.
+
 ## 1. Everything public sits behind Fastly
 
 _Seen 2026-12-30 05:58 UTC_
