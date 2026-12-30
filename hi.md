@@ -36,7 +36,7 @@ Written last, from the observations below. Numbers in brackets point to them.
 - **Front end:** web components built with Lit. The same templates can also be drawn on the server (20).
 - **Backend:** r2, the old Python application, still stands behind the REST API. Newer services sit around it (12, 13, 28).
 - **Between services:** what happens is published as events, and other services react to them (17, 18, 19).
-- **Apps inside posts:** they get their own address, their own servers and a fixed set of services (15, 16, 22, 23).
+- **Apps inside posts:** each runs at its own address, on servers that Reddit starts when needed, and gets a fixed set of services (15, 16, 22, 23).
 
 **What this is based on.** Seen live: the DNS records, robots.txt, the two bot checks, and the headers of the few files that loaded (1 to 4, 24, 31, and part of 26). Everything else comes from code and schemas that Reddit publishes for developers. The boxes are named in those sources. How they connect is partly my reading.
 
