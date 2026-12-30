@@ -487,3 +487,28 @@ From `baseplate` 2.7.1 on PyPI (13 November 2024), which describes itself as "re
 - The event publisher packs "V2" batches, and the schema for app pages says that the client sends its figures as "v2 events" (observation 26). So events from browsers and from backend services probably end up in the same collector.
 
 Limit: this is the last version on PyPI. Reddit may use a newer one inside. The web front end depends on a JavaScript package of the same name, `@reddit/baseplate`, which is not public (observation 20).
+
+## 29. Making a post: one call with a kind, and an app can bring its own editor
+
+_Seen 2026-12-30 06:17 UTC_
+
+From `linksandcomments_msg.proto` and `create_post.proto` in `@devvit/protos`.
+
+**The normal way**
+
+- One call, `Submit`, creates every sort of post. A field called `kind` says which: `self` (text), `link`, `image`, `video`, `videogif` or `crosspost`.
+- Media is uploaded first. The post then gives the address that the upload returned. A video also needs the address of a thumbnail.
+- The text comes either as Markdown or as rich text (a JSON document), not both.
+- An app post can also carry a rich-text version, as a fallback.
+- The answer holds the id and address of the new post.
+
+**With an app's editor**
+
+The client keeps the fields that every post has: title, community, flair, NSFW and spoiler. The app looks after its own content, and the two talk through messages:
+
+1. The app's editor says that it has loaded.
+2. It says whenever the draft becomes ready to post, or stops being ready.
+3. When the person posts, the client sends `SubmitPost` with the shared fields and a request id.
+4. The app creates the post and answers with the same request id, plus the new post's id or an error code.
+
+The error codes admit when the outcome is unknown. For a timeout or a network error, the schema says that a post may still have been created. So a client should check before it tries again.
