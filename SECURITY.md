@@ -17,9 +17,11 @@
 
 ## Risks that remain
 
-1. **CloakBrowser is old.** Version 146.0.7680.177.5 is the newest free version that we know. Chromium 159 was
-   current in December 2026. Known vulnerabilities, some of them exploited, probably apply to it.
-2. **CloakBrowser is closed source.** It holds your sessions. The host list is an option that the browser itself
+1. **CloakBrowser is old.** Version 146.0.7680.177.5 is the last version that starts without a license key.
+   Known vulnerabilities, some of them exploited, probably apply to it. In December 2026 the vendor also offered
+   a build on Chromium 159 with a free key (an email address is necessary). This tool does not support that build:
+   it contacts the vendor's license server at every start, and our host list blocks that server.
+2. **The CloakBrowser browser is closed source.** Only its wrapper is open (MIT). The browser holds your sessions. The host list is an option that the browser itself
    obeys, so it does not protect you from a hostile browser. Use secondary accounts, and a virtual machine if you can.
 3. **Malware on your computer.** A program that runs as your Windows user can read the profile folder and can
    possibly decrypt the cookies. We did not examine how CloakBrowser encrypts its cookies.
