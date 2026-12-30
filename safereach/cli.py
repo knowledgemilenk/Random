@@ -75,7 +75,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def _person_only() -> None:
-    """Setup and login need a person at a terminal. An agent cannot do them silently."""
+    """Setup and login need a terminal. This stops an accident; a program can imitate a terminal."""
     if not (sys.stdin and sys.stdin.isatty()):
         raise ReachError(NEED_SETUP, "The user must run this command in a terminal")
 

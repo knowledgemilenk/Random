@@ -25,7 +25,8 @@ python -m safereach import-session x           type your session keys at a hidde
 | `x` | `auth_token`, `ct0` |
 | `linkedin` | `li_at`, `JSESSIONID` |
 
-An agent cannot run `setup`, `login` or `import-session`: these commands need a person at a terminal.
+`setup`, `login` and `import-session` refuse to run without a terminal. This stops an accident, not a hostile agent:
+a program can imitate a terminal. Do not give the agent permission to run these three commands.
 
 ## Use
 

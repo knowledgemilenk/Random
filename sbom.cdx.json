@@ -61,7 +61,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "2c325810e1c5533c349b28fdd8fb93f1af3a0844ce1e47cce0ff0ff07bb35b7a"
+              "content": "a230501d32f5b8b55d089e33a238d9d3258d4d293064c869e26250a241baaff9"
             }
           ]
         },
@@ -289,5 +289,5 @@
       ]
     }
   ],
-  "serialNumber": "urn:uuid:133382d8-147a-53d6-8d80-1f4949db86ff"
+  "serialNumber": "urn:uuid:79eb7931-5bba-5a86-8d93-2e1fb1e2f946"
 }
