@@ -429,7 +429,7 @@ From `@devvit/multiplatform` (published 14 August 2025) and `webDispatcher.js` i
 - The web client puts a thin adapter of its own around it. A comment there talks about waiting for "consensus across platforms", so presumably the mobile apps use the same Kotlin source.
 - The web package also still has the same logic in TypeScript. `devvit-surface` uses the Kotlin version and `devvit-custom-post` the TypeScript one. Which of them Reddit's site uses today is not visible here.
 
-## 26. Pages report clicks, speed and errors, and the figures feed into ranking
+## 26. App pages report clicks, speed and errors, and this informs feed ranking
 
 _Seen 2026-12-30 06:16 UTC_
 
