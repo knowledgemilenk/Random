@@ -126,3 +126,22 @@ From the `Listing` message and the route templates in `@devvit/protos`.
 - The list routes share the same five parameters: `after`, `before`, `count`, `limit`, `show`. 22 of the 49 `GET` routes take both `after` and `before`.
 - This suits a feed that changes all the time: a page number would shift when new posts arrive, a cursor does not.
 - Comments page differently. A long thread comes back with "more" entries, which hold only a `count` and a list of child ids. The client asks for those with `GET /api/morechildren`, giving the ids and the post's `link_id`.
+
+## 9. Media is served from separate hosts
+
+_Seen 2026-12-30 06:04 UTC_
+
+From field comments and examples in `@devvit/protos`.
+
+| Host | What it serves |
+|---|---|
+| `i.redd.it` | original images |
+| `preview.redd.it` | resized previews and avatars |
+| `v.redd.it` | video |
+| `styles.redditmedia.com` | subreddit icons and banners, under `/t5_<id>/styles/` |
+
+- Each video is offered three ways: an MPEG-DASH playlist (`DASHPlaylist.mpd`), an HLS playlist (`HLSPlaylist.m3u8`) and a plain MP4 as a fallback (`DASH_1080.mp4?source=fallback`).
+- A separate low-quality file (`DASH_96.mp4`) feeds the preview shown while dragging the progress bar.
+- Each video has a `transcoding_status`, so uploads are converted in the background after posting.
+- "GIFs" are stored as video, marked with `is_gif`.
+- Uploads of widget images go through a "lease": the client asks `POST /r/{subreddit}/api/widget_image_upload_s3` for permission, and the route's name shows that the file then goes to Amazon S3.
