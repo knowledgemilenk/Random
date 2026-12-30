@@ -64,3 +64,30 @@ Source for the next entries: the npm packages of Devvit, Reddit's developer plat
 - One group of 12 services, `devvit.plugin.redditapi.*`, wraps Reddit's own API. Each method carries the real HTTP method, path and parameters, and a link to the public API documentation.
 
 Limit: this shows what Devvit apps can reach. It is not a full list of what `www.reddit.com` or the mobile apps call.
+
+## 6. The REST API: 151 routes in a few clear families
+
+_Seen 2026-12-30 06:04 UTC_
+
+From `devvit.plugin.redditapi.*` in `@devvit/protos`. Of 197 methods, 151 declare a REST route: 88 `POST`, 49 `GET`, 9 `PUT`, 5 `DELETE`.
+
+**The paths follow the page addresses.** What a person sees at `/r/<name>/hot` a program reads at the same path, with `.json` added:
+
+| What | Route |
+|---|---|
+| Home feed | `GET /best.json` |
+| Subreddit feed | `GET /r/{subreddit}/hot.json`, `/new.json`, `/rising.json`, or `/{sort}.json` with `t` for the period |
+| A post with its comments | `GET /comments/{article}.json` |
+| More comments of a long thread | `GET /api/morechildren` |
+| Several posts by id | `GET /by_id/{post_ids}.json` |
+| Same link posted elsewhere | `GET /duplicates/{article}.json` |
+| Search in a subreddit | `GET /r/{subreddit}/search.json?q=` |
+| Subreddit details | `GET /r/{subreddit}/about`, `/about/rules`, `/about/{where}` |
+| User page | `GET /user/{username}/about`, `/user/{username}/{where}` |
+| Inbox | `GET /message/{where}.json` |
+
+**Actions are verbs under `/api/`:** `POST /api/save`, `/api/report`, `/api/lock`, `/api/spoiler`, `/api/approve`, `/api/follow_post`. They name the target in the body instead of the path.
+
+**Newer areas look like modern REST,** with resources and `PUT`/`DELETE`: `/api/v1/{subreddit}/removal_reasons/{reason_id}`, `/api/mod/conversations/{conversation_id}`, `/api/mod/notes`, `/r/{subreddit}/api/widget/{id}`.
+
+So three styles from different periods live side by side: page addresses plus `.json`, verb endpoints, and resource endpoints.
