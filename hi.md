@@ -281,3 +281,17 @@ Reddit names what happens with three words: who did it, what they did, and to wh
 - A deletion carries who did it (`USER`, `ADMIN`, `MODERATOR`) and a reason such as `SPAM` or `LEGAL`.
 - "Submitted" and "created" are two separate events for the same post, from different sources. An app that wants to react only once must pick one.
 - The same events go to two places: the gateway for apps, and the firehose for data customers.
+
+## 18. Background work runs on Kafka, through a framework called Cloudroutines
+
+_Seen 2026-12-30 06:08 UTC_
+
+From the `reddit.coreplatform.cloudroutines` schemas in the compiled set of `@devvit/protos`.
+
+- A service publishes an event to a topic. Cloudroutines then calls a function that another service has registered for it. So services react to each other's events without calling each other directly.
+- The topics are Kafka topics: positions in them are given as Kafka partitions and offsets.
+- Each function chooses its order: strictly in sequence, any order for speed, or in sequence per key. The last one keeps, for example, the events of one post in order while different posts run at the same time.
+- When a function fails, it can try again later, block, skip the event, or set it aside in a "dead letter queue".
+- Past events can be replayed for a chosen time window, which allows a repair after a faulty release.
+- Events use the open CloudEvents format as their envelope.
+- Work can also be scheduled for later, and an operation's state can be followed from pending to completed.
