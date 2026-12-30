@@ -462,3 +462,28 @@ From `experiments.proto`, `feature.proto`, `context.proto` and `user.proto` in `
 - Only Reddit's own apps may use the experiments service.
 - The REST API has an older form of the same idea. The account record has a `features` field with 37 entries. Most are on/off switches, such as `chat` and `live_comments`, and three are experiments with an id, an owner and a variant.
 - 7 of the 37 have `mweb` and `xpromo` in their name, presumably the prompts on the mobile site to open the app.
+
+## 28. Reddit's Python services share one framework, Baseplate
+
+_Seen 2026-12-30 06:16 UTC_
+
+From `baseplate` 2.7.1 on PyPI (13 November 2024), which describes itself as "reddit's python service framework".
+
+- The idea, from its README: many services are easier to manage "when they all have the same shape".
+- A service is one of three kinds: an HTTP server (Pyramid), a Thrift server, or a worker that reads a queue (Kafka or AMQP).
+- Small helper programs, called sidecars, run next to a service. The service only touches a local file or a local queue, and the helper talks to the central system:
+
+| Helper | On the service's machine | Central system |
+|---|---|---|
+| live data watcher | a settings file, read again when it changes | ZooKeeper |
+| secrets fetcher | a file with keys and passwords | Vault |
+| event publisher | a queue of events | the event collector |
+| trace publisher | a queue of traces | Zipkin |
+
+- Services find each other through a proxy on their own machine: HAProxy, set up by Synapse. A service connects to `localhost`, and the proxy picks a server.
+- Each internal call carries the trace ids and an "edge context", presumably what is known about the original request, such as who sent it. Thrift calls also carry the time that is left to answer (`Deadline-Budget`).
+- These headers are not trusted by default. The code warns to trust them only in services that the public cannot reach.
+- The ready-made clients show what the services work with: Cassandra, Memcached, Redis, SQL databases, Kafka, Thrift and HTTP.
+- The event publisher packs "V2" batches, and the schema for app pages says that the client sends its figures as "v2 events" (observation 26). So events from browsers and from backend services probably end up in the same collector.
+
+Limit: this is the last version on PyPI. Reddit may use a newer one inside. The web front end depends on a JavaScript package of the same name, `@reddit/baseplate`, which is not public (observation 20).
