@@ -349,3 +349,33 @@ From `realtime.proto` and `event.proto` in `@devvit/protos`, and the code of `@d
 - WebSockets are also used for uploads: a request to upload a widget image returns a storage form and a `websocket_url`, presumably to report when the image is ready.
 
 Not seen: the address of the live connection. It is not in any of the published packages.
+
+## 22. The older kind of app post runs in the browser first, and on the server only when it must
+
+_Seen 2026-12-30 06:13 UTC_
+
+From the README of `@devvit/runtime-lite` 0.13.9 and the code of `@devvit/ui-renderer` 0.13.9.
+
+There are two kinds of interactive posts. The newer kind is a web page in a frame (observation 15). The older kind, which the schemas call "Devvit Classic", describes its layout as blocks, and the client draws them.
+
+For the older kind, the same app code can run in two places: on the reader's device, or on Reddit's servers.
+
+1. The server draws the post the first time, because that is faster than waiting for the app to download.
+2. The app downloads in the background.
+3. From then on, each action runs on the device first.
+4. On the device the app cannot use the network, the Reddit API or storage. If it tries, the run stops with an error called `CircuitBreak`, and the same request is run again on the server.
+
+On the web, the app is closed in by several layers:
+
+```
+the post
+└─ devvit-custom-post           an element on the page
+   └─ web worker                a separate thread
+      └─ QuickJS                a small JavaScript engine inside the browser's own
+         └─ the app's code
+```
+
+- The Android and iOS apps use the same runtime but without the QuickJS layer. The README says app code and runtime are both treated as untrusted there.
+- Calls to the server use gRPC-web. They go to the gateway with the user's cookies, and only nine named headers are allowed through.
+- This older kind is being retired: 11 of its 13 event types are marked deprecated in the current schema (0.15.9).
+- The README names two web clients that load this runtime: `shreddit` and `d2x`. The second is presumably the earlier, React-based site.
