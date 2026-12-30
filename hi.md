@@ -525,3 +525,29 @@ From `context.proto`, `ads.proto`, `app_info.proto` and `promoted_telemetry.prot
 - An app inside an ad can report set steps: `start`, `select`, `complete`, `fail`, `retry`, `showResult`, `cta`, and three free ones. The limit is 50 a minute.
 - Advertisers see the counts in Reddit Ads Manager at `ads.reddit.com`.
 - Each subreddit's record has a field called `advertiser_category`.
+
+## 31. Which address does what, and who carries it
+
+_Seen 2026-12-30 06:18 UTC_
+
+The addresses and their jobs come from the earlier observations. The last column comes from public DNS, looked up through `dns.google`.
+
+| Address | Job | Carried by |
+|---|---|---|
+| `www.reddit.com` | pages and sign-in | Fastly |
+| `oauth.reddit.com` | REST API for signed-in programs | Fastly |
+| `gql-fed.reddit.com` | GraphQL | Fastly |
+| `devvit-gateway.reddit.com` | calls from app posts to the apps' servers | Fastly |
+| `{app}-…-webview.devvit.net` | the pages of app posts | Fastly |
+| `{app}-…-external.devvit.net` | calls from outside systems to an app | Fastly |
+| `webview.devvit.net` | the script Reddit adds to app pages | Fastly |
+| `i.redd.it`, `preview.redd.it`, `v.redd.it`, `styles.redditmedia.com` | images, video, icons and banners | Fastly |
+| `www.redditstatic.com` | the site's own static files | Fastly |
+| `error-tracking.reddit.com` | errors from app pages | Fastly |
+| `developers.reddit.com` | portal for app developers | Fastly |
+| `ads.reddit.com` | tools for advertisers | Fastly |
+| `w3-reporting.reddit.com`, `w3-reporting-nel…`, `w3-reporting-csp…` | reports that browsers send | **Cloudflare** |
+
+- The browser reports are the only exception. It is probably on purpose: a report about trouble at Fastly has to arrive while Fastly is in trouble.
+- `devvit.net` has a wildcard record, like `reddit.com`. So each app version can have its own address without a new DNS record.
+- `alb.reddit.com` has a record of its own that differs from the wildcard, so somebody set it up. It is probably the click address `https://alb…` from observation 30.
