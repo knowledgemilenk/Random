@@ -1,0 +1,293 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "safereach",
+      "name": "safereach",
+      "version": "0.1.0",
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "safereach/__init__.py",
+          "name": "safereach/__init__.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "58a4f00c500fb6eeb9303c5a47642c7aab8f5003035bb9b04687803153e5714d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/__main__.py",
+          "name": "safereach/__main__.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "74296948477f4b7b8517a55f9e2d5670b86ce0c2fa0430845c0a9cb918c32099"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/browser.py",
+          "name": "safereach/browser.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e7b05aa8a38bf155e73e04d357b114453f7bd55518c84c5394ce4f596f2caa25"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/clean.py",
+          "name": "safereach/clean.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "97612f69ae36365de6a98ba99d1e4fee5333b70982d765ebe15713c5d88b2085"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/cli.py",
+          "name": "safereach/cli.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2c325810e1c5533c349b28fdd8fb93f1af3a0844ce1e47cce0ff0ff07bb35b7a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/engine.py",
+          "name": "safereach/engine.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6c99cc60329633bc6292427d157324e0c8d7a2fd2d11947287c78adc27f64491"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/errors.py",
+          "name": "safereach/errors.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e474cd46731e03e13a37f8ea41c47cf95cf4106e5ef57a704f98d637a75812dd"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/policy.py",
+          "name": "safereach/policy.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "532e98fe3acf60b0b482614613f0017893291af8cba75bfcd0c37398e93e7cb4"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/__init__.py",
+          "name": "safereach/sites/__init__.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b1fa4a6b6a624179b215763e51378c24ad1c62a3e9557972dc25d0ad77d83ae0"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/linkedin.py",
+          "name": "safereach/sites/linkedin.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a8b348729a13dfeec1d807b6ba815e4d34b5b93c954d86b4d687ee22a973d251"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/reddit.py",
+          "name": "safereach/sites/reddit.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "21b2c7abff8677dfaa9c3a49fd8e9286fde669cc89884ca08a711733e6617c01"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/x.py",
+          "name": "safereach/sites/x.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2b54cc26b9a0f3b578d1779100c671f3b586f2e49fd70f5e11dfbc799d170d63"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/store.py",
+          "name": "safereach/store.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "fcf0cf8063ddcf2f447f54e9a8b6aee49695520575270cf011a5e55a4ae6255d"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "platform",
+      "bom-ref": "cpython",
+      "name": "CPython",
+      "version": ">=3.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "description": "The user installs it. Only its standard library is used."
+    },
+    {
+      "type": "application",
+      "bom-ref": "cloakbrowser",
+      "name": "CloakBrowser",
+      "version": "146.0.7680.177.5",
+      "supplier": {
+        "name": "CloakHQ"
+      },
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b213795cb32c3169f766c74ce1d0275fc89d3df256de39c04da7fb4c23b7fdbe"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "CloakBrowser Binary License 1.3",
+            "url": "https://github.com/CloakHQ/CloakBrowser/blob/main/BINARY-LICENSE.md"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://cloakbrowser.dev/chromium-v146.0.7680.177.5/cloakbrowser-windows-x64.zip"
+        }
+      ],
+      "properties": [
+        {
+          "name": "safereach:source",
+          "value": "closed: the contents cannot be fully examined"
+        },
+        {
+          "name": "safereach:role",
+          "value": "default browser"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "chromium",
+      "name": "Chromium (in CloakBrowser)",
+      "version": "146.0.7680.177",
+      "cpe": "cpe:2.3:a:google:chrome:146.0.7680.177:*:*:*:*:*:*:*",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "description": "Base version. The CPE lets a scanner report the known vulnerabilities of this version."
+    },
+    {
+      "type": "application",
+      "bom-ref": "chrome",
+      "name": "Google Chrome",
+      "supplier": {
+        "name": "Google"
+      },
+      "scope": "optional",
+      "description": "Alternative browser. The user installs it and it updates itself."
+    },
+    {
+      "type": "library",
+      "bom-ref": "opencli",
+      "name": "@jackwener/opencli",
+      "version": "2.0.3",
+      "purl": "pkg:npm/%40jackwener/opencli@2.0.3",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "safereach:role",
+          "value": "source of adapted logic in safereach/sites; not installed"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "action:actions/checkout",
+      "name": "actions/checkout",
+      "version": "df4cb1c069e1874edd31b4311f1884172cec0e10",
+      "scope": "excluded",
+      "purl": "pkg:github/actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10",
+      "properties": [
+        {
+          "name": "safereach:role",
+          "value": "CI only"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "safereach",
+      "dependsOn": [
+        "cpython",
+        "cloakbrowser",
+        "chrome"
+      ]
+    },
+    {
+      "ref": "cloakbrowser",
+      "dependsOn": [
+        "chromium"
+      ]
+    }
+  ],
+  "serialNumber": "urn:uuid:133382d8-147a-53d6-8d80-1f4949db86ff"
+}

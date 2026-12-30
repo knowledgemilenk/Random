@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *" # every day: new vulnerabilities appear without a code change
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, cloak]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Rules and parsers
+        run: python -m unittest tests.test_rules -v
+      - name: Install CloakBrowser with the hash check
+        if: matrix.browser == 'cloak'
+        shell: bash
+        run: |
+          python -c "from safereach import engine; engine.install_cloak(print); print(engine.executable('cloak'))"
+          echo "SAFEREACH_TEST_BROWSER=$(python -c "from safereach import engine; print(engine.executable('cloak'))")" >> "$GITHUB_ENV"
+          echo "SAFEREACH_TEST_ENGINE=cloak" >> "$GITHUB_ENV"
+      - name: Real browser, sandbox on
+        run: python -m unittest tests.test_browser -v
+
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Code, Python, SBOM and Chrome
+        run: python tools/audit.py --browser chrome
+      # This step fails while CloakBrowser is old or closed. It is a known, accepted risk, so it
+      # does not stop the job, but the log always shows it.
+      - name: CloakBrowser (accepted risk)
+        continue-on-error: true
+        run: python tools/audit.py --browser cloak

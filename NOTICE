@@ -1,0 +1,9 @@
+safereach
+
+The files in safereach/sites use addresses, operation names, public identifiers and reply
+formats adapted from OpenCLI 2.0.3 (https://github.com/jackwener/opencli),
+Copyright jackwener and contributors, Apache License 2.0. The code was written again in
+Python and changed. The license text is in LICENSES/OpenCLI-Apache-2.0.txt.
+
+CloakBrowser is not part of this repository. `safereach setup` downloads it from its vendor.
+Its own license applies: https://github.com/CloakHQ/CloakBrowser/blob/main/BINARY-LICENSE.md

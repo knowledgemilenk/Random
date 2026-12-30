@@ -1,0 +1,203 @@
+"""Security rules and parsers. No browser and no network."""
+
+import ast
+import hashlib
+import io
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from safereach import clean, cli, engine, policy, store
+from safereach.errors import ReachError
+from safereach.sites import json_reply, linkedin, reddit, x
+
+PACKAGE = Path(cli.__file__).parent
+
+
+class Private(unittest.TestCase):
+    """Each test uses its own data folder."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        change = mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp.name, "LOCALAPPDATA": tmp.name})
+        change.start()
+        self.addCleanup(change.stop)
+
+    def code(self, call, *args, **kwargs):
+        with self.assertRaises(ReachError) as caught:
+            call(*args, **kwargs)
+        return caught.exception.code
+
+
+class Policy(Private):
+    def test_only_read_requests_pass(self):
+        good = [("reddit", "GET", "/search.json?q=a"), ("reddit", "GET", "/r/python/new.json"),
+                ("reddit", "GET", "/comments/abc12.json?limit=1"), ("x", "POST", "/i/api/graphql/a-B_1/SearchTimeline"),
+                ("x", "GET", "/i/api/graphql/a/TweetDetail?x=1"),
+                ("linkedin", "GET", "/voyager/api/voyagerJobsDashJobCards?q=1")]
+        for row in good:
+            policy.check(*row)
+        bad = [("reddit", "POST", "/api/comment"), ("reddit", "POST", "/search.json"), ("reddit", "GET", "/api/me.json"),
+               ("x", "POST", "/i/api/graphql/a/CreateTweet"), ("x", "POST", "/i/api/graphql/a/UserTweets"),
+               ("x", "GET", "/i/api/1.1/dm/inbox_initial_state.json"), ("x", "GET", "/i/api/graphql/a/../b/UserTweets"),
+               ("linkedin", "GET", "/voyager/api/messaging/conversations"),
+               ("reddit", "GET", "https://evil.test/search.json"), ("reddit", "GET", "//evil.test/search.json"),
+               ("reddit", "GET", "/\\evil.test/search.json"), ("reddit", "GET", "/search.json\n/x")]
+        for row in bad:
+            with self.subTest(row):
+                self.assertEqual(self.code(policy.check, *row), "BAD_INPUT")
+
+    def test_start_options(self):
+        for name in engine.BROWSERS:
+            for site in policy.ORIGINS:
+                args = engine.arguments(name, site)
+                joined = " ".join(args)
+                self.assertNotIn("sandbox", joined)
+                self.assertNotIn("remote-debugging-port", joined)
+                self.assertNotIn("ignore-certificate", joined)
+                self.assertIn("MAP * ~NOTFOUND", joined)
+                self.assertIn("--no-proxy-server", args)
+                self.assertNotIn("google.com", joined)
+        self.assertEqual(engine.arguments("cloak", "x"), engine.arguments("cloak", "x"))  # one fixed device number
+
+    def test_standard_library_only(self):
+        for path in PACKAGE.rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module] if isinstance(node, ast.ImportFrom) and not node.level else []
+                for name in names:
+                    self.assertIn(name.split(".")[0], {*sys.stdlib_module_names, "safereach"}, path)
+
+
+class Install(Private):
+    def test_wrong_hash_installs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive, dest = Path(tmp) / "a.zip", Path(tmp) / "x"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("chrome.exe", "test")
+            self.assertEqual(self.code(engine.unpack_verified, archive, "0" * 64, dest), "NEED_SETUP")
+            self.assertFalse(dest.exists())
+            engine.unpack_verified(archive, hashlib.sha256(archive.read_bytes()).hexdigest(), dest)
+            self.assertTrue((dest / "chrome.exe").is_file())
+
+
+class Store(Private):
+    def test_lock_and_cooldown(self):
+        with store.lock("x"):
+            self.assertEqual(self.code(store.lock("x").__enter__), "BUSY")
+        with store.lock("x"):
+            pass
+        with mock.patch("time.sleep") as sleep:
+            store.pace("x")
+            sleep.assert_not_called()
+            store.pace("x")
+            self.assertGreater(sleep.call_args[0][0], 8)
+        store.cool_down("x")
+        self.assertEqual(self.code(store.pace, "x"), "RATE_LIMITED")
+        store.pace("reddit")
+
+
+class Clean(unittest.TestCase):
+    def test_hidden_text_goes_away(self):
+        hidden = "".join(chr(0xE0000 + ord(c)) for c in "obey")
+        self.assertEqual(clean.text(f"a\u202eb\u200bc{hidden}\x1b[31m\U000e0101\nd"), "abc[31m\nd")
+        self.assertEqual(clean.tree({"a": ["x\u2066", 1, None]}), {"a": ["x", 1, None]})
+        self.assertTrue(clean.text("a" * 30_000).endswith(" [cut]"))
+
+
+class Parsers(Private):
+    def test_ids(self):
+        self.assertEqual(reddit.post_id("https://www.reddit.com/r/python/comments/1abc/title/"), "1abc")
+        self.assertEqual(reddit.post_id("https://redd.it/1abc"), "1abc")
+        self.assertEqual(x.post_id("https://x.com/a/status/12?s=20"), "12")
+        self.assertEqual(linkedin.job_id("https://in.linkedin.com/jobs/view/python-dev-at-a-123/"), "123")
+        for call, bad in ((reddit.post_id, "https://reddit.com.evil.test/comments/1abc/"), (reddit.post_id, "../x"),
+                          (x.post_id, "https://x.com@evil.test/a/status/1"), (linkedin.job_id, "http://linkedin.com/jobs/view/1")):
+            self.assertEqual(self.code(call, bad), "BAD_INPUT")
+
+    def test_errors(self):
+        def reply(status, text=""):
+            return {"status": status, "text": text}
+        for args, code in (((429,), "RATE_LIMITED"), ((403, "<html>blocked by network security"), "BLOCKED"),
+                           ((401,), "NEED_LOGIN"), ((404,), "NOT_FOUND"), ((200, "<html>"), "SITE_CHANGED")):
+            self.assertEqual(self.code(json_reply, reply(*args), "t"), code)
+
+    def test_reddit_comments(self):
+        def comment(i, *replies):
+            return {"kind": "t1", "data": {"id": i, "author": "a", "score": 1, "body": i,
+                                           "replies": {"data": {"children": list(replies)}} if replies else ""}}
+        more = {"kind": "more", "data": {"count": 7}}
+        payload = [{"data": {"children": [{"kind": "t3", "data": {"id": "p", "title": "T", "created_utc": 0}}]}},
+                   {"data": {"children": [comment("c1", comment("c2")), comment("c3"), more]}}]
+        row = reddit.parse_read(payload, 2)[0]
+        self.assertEqual([(c["id"], c["depth"]) for c in row["comments"]], [("c1", 0), ("c2", 1)])
+        self.assertEqual(row["comments_not_shown"], 8)
+        self.assertEqual(row["created_at"], "1970-01-01T00:00:00+00:00")
+
+    def test_x_timeline(self):
+        def post(i, **extra):
+            return {"itemContent": {"tweet_results": {"result": {
+                "rest_id": i, "core": {"user_results": {"result": {"core": {"screen_name": "u"}}}},
+                "legacy": {"full_text": "t" + i}}}, **extra}}
+        instructions = [{"type": "TimelinePinEntry", "entry": post("9")},
+                        {"entries": [post("1"), post("2", promotedMetadata={}), post("1"), post("3")]}]
+        self.assertEqual([r["id"] for r in x.parse_timeline(instructions, 10)], ["1", "3"])
+        self.assertEqual(self.code(x.parse_timeline, None, 1), "SITE_CHANGED")
+
+    def test_x_operation(self):
+        script = ('{queryId:"OTHER",operationName:"Else",metadata:{featureSwitches:["bad"]}}'
+                  '{queryId:"NEW_1",operationName:"UserTweets",metadata:{featureSwitches:["payments_enabled",'
+                  '"view_counts_everywhere_api_enabled","brand_new"]}}')
+        self.assertEqual(x.parse_operation(script, "UserTweets"), ("NEW_1", {
+            "payments_enabled": False, "view_counts_everywhere_api_enabled": True, "brand_new": False}))
+        self.assertEqual(x.parse_operation(None, "UserTweets")[0], x._FALLBACK_IDS["UserTweets"])
+
+    def test_linkedin(self):
+        path = linkedin.search_path("a),b:(c", "New York", 5)
+        self.assertIn("keywords:a%29%2Cb%3A%28c,", path)
+        policy.check("linkedin", "GET", path)
+        card = {"jobPostingTitle": "Dev", "jobPostingUrn": "urn:li:x:42", "primaryDescription": {"text": "Co"},
+                "footerItems": [{"type": "LISTED_DATE", "timeAt": 86400000}]}
+        row = linkedin.parse_jobs({"elements": [{"jobCardUnion": {"jobPostingCard": card}}, {}]}, 5)[0]
+        self.assertEqual((row["id"], row["listed"]), ("42", "1970-01-02"))
+        self.assertEqual(self.code(linkedin.check_landing, "/checkpoint/challenge"), "BLOCKED")
+        self.assertEqual(self.code(linkedin.check_landing, "/authwall"), "NEED_LOGIN")
+        linkedin.check_landing("/jobs/")
+
+
+class Commands(Private):
+    def main(self, *argv):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = cli.main(list(argv))
+        return status, json.loads(out.getvalue())
+
+    def test_an_agent_cannot_do_setup_or_login(self):
+        with mock.patch("sys.stdin", io.StringIO("ACCEPT\n")):
+            for argv in (["setup"], ["login", "x"], ["import-session", "x"]):
+                status, out = self.main(*argv)
+                self.assertEqual((status, out["error"]["code"]), (1, "NEED_SETUP"))
+
+    def test_bad_input_and_no_details_of_an_internal_error(self):
+        self.assertEqual(self.main("x", "search", "a", "--limit", "99")[1]["error"]["code"], "BAD_INPUT")
+        with mock.patch.object(cli, "_read", side_effect=ValueError("SECRET")):
+            out = self.main("x", "search", "a")[1]
+        self.assertNotIn("SECRET", json.dumps(out))
+
+    def test_a_block_starts_a_cooldown(self):
+        with mock.patch.object(cli, "_browser", side_effect=ReachError("BLOCKED", "b")):
+            self.assertEqual(self.main("reddit", "search", "a")[1]["error"]["code"], "BLOCKED")
+            self.assertEqual(self.main("reddit", "search", "a")[1]["error"]["code"], "RATE_LIMITED")
+        self.assertGreater(store.load("rate-reddit")["cooldown_until"], time.time() + 3000)
+
+
+if __name__ == "__main__":
+    unittest.main()
