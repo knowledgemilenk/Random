@@ -428,3 +428,23 @@ From `@devvit/multiplatform` (published 14 August 2025) and `webDispatcher.js` i
 - It holds the **dispatcher** for the older kind of app post: the part that queues events, keeps the app's state and timers, and decides whether the device or the server runs the next step (observation 22).
 - The web client puts a thin adapter of its own around it. A comment there talks about waiting for "consensus across platforms", so presumably the mobile apps use the same Kotlin source.
 - The web package also still has the same logic in TypeScript. `devvit-surface` uses the Kotlin version and `devvit-custom-post` the TypeScript one. Which of them Reddit's site uses today is not visible here.
+
+## 26. Pages report clicks, speed and errors, and the figures feed into ranking
+
+_Seen 2026-12-30 06:16 UTC_
+
+From `@devvit/web-view-scripts` 0.15.9, `telemetry.proto`, and the response headers that the tool recorded.
+
+**App pages**
+
+- When an app is uploaded, Reddit adds its own script to every page of it: `https://webview.devvit.net/scripts/devvit.v1.min.js`. The script is not part of the app, so Reddit can change it at any time.
+- It reports each click, when the page has loaded, and speed figures: time to first byte, first and largest paint, and time until usable.
+- The page passes these to the client around it, and the client sends them on.
+- A code comment says what they are for: "to inform app performance and feed ranking". So how an app behaves may affect where its posts appear.
+- An app can also report a "journey", such as one game with its progress and score. Reddit accepts these only from apps on an allow list. It drops duplicates and anything above a rate limit.
+- Errors go to `error-tracking.reddit.com` in Sentry's format. Only the first error on a page counts, and only 1 in 100 is sent, without cookies.
+
+**All pages**
+
+- The home page response asks the browser itself to report on its network requests to Reddit (Network Error Logging). It asks for all of them, successful or not, and for static files 2%.
+- Those reports go to `w3-reporting-nel.reddit.com`. A second address, `w3-reporting-csp.reddit.com`, collects cases where the browser blocked something under the page's security rules.
