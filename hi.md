@@ -496,7 +496,7 @@ From `linksandcomments_msg.proto` and `create_post.proto` in `@devvit/protos`.
 
 **The normal way**
 
-- One call, `Submit`, creates every sort of post. A field called `kind` says which: `self` (text), `link`, `image`, `video`, `videogif` or `crosspost`.
+- One call, `Submit`, creates every ordinary post. A field called `kind` says which sort: `self` (text), `link`, `image`, `video`, `videogif` or `crosspost`. App posts have a second call, `SubmitCustomPost`, with the same fields.
 - Media is uploaded first. The post then gives the address that the upload returned. A video also needs the address of a thumbnail.
 - The text comes either as Markdown or as rich text (a JSON document), not both.
 - An app post can also carry a rich-text version, as a fallback.
