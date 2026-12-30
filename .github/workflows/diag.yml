@@ -1,0 +1,15 @@
+name: diag
+on: push
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: |
+          python tools/sbom.py --check
+          python -c "from safereach import engine; engine.install_cloak(print)"
+          python tools/_diag.py cloak
+          python tools/_diag.py chrome

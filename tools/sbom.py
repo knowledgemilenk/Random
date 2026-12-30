@@ -24,7 +24,7 @@ def build() -> dict:
     files = [{
         "type": "file", "bom-ref": path.relative_to(ROOT).as_posix(), "name": path.relative_to(ROOT).as_posix(),
         "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(path.read_bytes()).hexdigest()}],
-    } for path in sorted((ROOT / "safereach").rglob("*.py"))]
+    } for path in sorted((ROOT / "safereach").rglob("*.py"), key=Path.as_posix)]
     lock = json.loads((ROOT / "replica/package-lock.json").read_text("utf-8"))["packages"]
     npm = [{
         "type": "library", "bom-ref": "npm:" + key.rsplit("node_modules/", 1)[1], "scope": "optional",
@@ -36,7 +36,7 @@ def build() -> dict:
     extension = [{
         "type": "file", "bom-ref": path.relative_to(ROOT).as_posix(), "name": path.relative_to(ROOT).as_posix(),
         "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(path.read_bytes()).hexdigest()}],
-    } for path in sorted((ROOT / "replica/extension").rglob("*")) if path.is_file()]
+    } for path in sorted((ROOT / "replica/extension").rglob("*"), key=Path.as_posix) if path.is_file()]
     chromium = engine.CLOAK_VERSION.rsplit(".", 1)[0]
     workflow = (ROOT / ".github/workflows/ci.yml").read_text("utf-8")
     actions = sorted(set(re.findall(r"uses: (\S+)@([0-9a-f]{40})", workflow)))
