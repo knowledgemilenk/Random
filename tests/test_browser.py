@@ -98,13 +98,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 @unittest.skipUnless(EXE and shutil.which("openssl"), "needs a browser and openssl")
 class RealBrowser(unittest.TestCase):
+    handler = Handler
+
     @classmethod
     def setUpClass(cls):
         cls.certs = tempfile.TemporaryDirectory()
         key, cert = (str(Path(cls.certs.name) / n) for n in ("k.pem", "c.pem"))
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert,
                         "-days", "2", "-subj", "/CN=test"], check=True, capture_output=True)
-        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), cls.handler)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(cert, key)
         cls.server.socket = context.wrap_socket(cls.server.socket, server_side=True)
@@ -125,16 +127,16 @@ class RealBrowser(unittest.TestCase):
         change.start()
         self.addCleanup(change.stop)
 
-    def browser(self, site, *, real_rules=False, **options):
+    def browser(self, site, *, real_rules=False, extension=None, **options):
         name = os.environ.get("SAFEREACH_TEST_ENGINE", "chrome")
-        args = engine.arguments(name, site, **options)
+        args = engine.arguments(name, site, extension=bool(extension), **options)
         if not real_rules:
-            args = [f"--host-resolver-rules=MAP * 127.0.0.1:{self.port}" if a.startswith("--host-resolver") else a
+            args = [f"--host-resolver-rules=MAP * 127.0.0.1:{self.port} , EXCLUDE 127.0.0.1" if a.startswith("--host-resolver") else a
                     for a in args]
         extra = ["--ignore-certificate-errors"]  # tests only: the fake site has its own certificate
         if os.environ.get("SAFEREACH_TEST_NO_SANDBOX"):  # tests only: some containers cannot run the sandbox
             extra.append("--no-sandbox")
-        return Browser(EXE, extra + args, site)
+        return Browser(EXE, extra + args, site, extension)
 
     def test_reddit_and_hostile_page(self):
         with self.browser("reddit") as browser:

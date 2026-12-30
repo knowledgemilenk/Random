@@ -89,14 +89,15 @@ def _seed(profile: Path) -> str:
     return path.read_text("ascii").strip()
 
 
-def arguments(name: str, site: str, *, login: bool = False, show: bool = False) -> list[str]:
+def arguments(name: str, site: str, *, login: bool = False, show: bool = False,
+              extension: bool = False) -> list[str]:
     """Start options. The Chromium sandbox stays on: there is no option to disable it."""
     profile = store.profile(site)
     args = [
         f"--user-data-dir={profile}",
-        f"--host-resolver-rules={policy.resolver_rules(site, login=login)}",
+        f"--host-resolver-rules={policy.resolver_rules(site, login=login, extension=extension)}",
         "--no-proxy-server",  # a proxy would resolve names itself and go around the host list
-        "--disable-extensions",
+        "--enable-unsafe-extension-debugging" if extension else "--disable-extensions",
         "--disable-sync",
         "--disable-background-networking",
         "--disable-component-update",

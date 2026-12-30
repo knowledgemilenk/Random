@@ -1,0 +1,7 @@
+{
+  "name": "safereach-replica",
+  "private": true,
+  "dependencies": {
+    "@jackwener/opencli": "2.0.3"
+  }
+}

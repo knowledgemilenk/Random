@@ -1,7 +1,7 @@
 # safereach
 
 Read-only access to Reddit, X and LinkedIn jobs for an AI agent, on Windows.
-It uses Python with no third-party packages, and one browser that it controls through a private pipe.
+It has two methods: `direct` (no third-party packages) and `replica` (the Agent-Reach method, with OpenCLI).
 
 ## Install
 
@@ -56,29 +56,59 @@ Each command prints one JSON object. `--limit` is 1 to 25. Each command reads on
 | `SITE_CHANGED` | Tell the user: the tool needs a repair |
 | `NOT_FOUND`, `BAD_INPUT` | Correct the input |
 
-## Connect to X, then to Orca
+## Two methods
 
-[Orca](https://github.com/stablyai/orca) runs CLI agents (Claude Code, Codex) in terminals. The agent gets a skill
-file that tells it how to call this tool.
+Both methods have the same commands and use the same login. The switch is one saved setting.
 
-1. In a Windows terminal: `git clone -b claude/busy-euler-xzojpv https://github.com/knowledgemilenk/Random C:\safereach`
-2. `cd C:\safereach`, then `python -m safereach setup`. Type `ACCEPT`.
-3. `python -m safereach login x`. Log in with a secondary account, wait for the home page, close the window.
+| | `direct` (default) | `replica` |
+|---|---|---|
+| Path | tool > private pipe > browser > site | tool > OpenCLI > local daemon > extension > browser > site |
+| Method of | this project | Agent-Reach 1.6.3, written again here |
+| Needs | Python | Python and Node.js 20.18.1 or newer |
+| Packages | none | 18 npm packages, fixed hashes |
+| Result format | fields for each site | `title`, `url`, `author`, `published_at`, `text`, `raw` |
+
+```
+python -m safereach setup --replica            install the replica method also
+python -m safereach method                     show the method
+python -m safereach method replica             switch
+python -m safereach method direct              switch back
+python -m safereach x profile OpenAI --method replica     one command only
+```
+
+`python -m safereach method replica --public-web on` adds the public web fallback of Agent-Reach: if OpenCLI fails for
+a technical reason, the tool sends your query to Exa or the post link to Jina. It is off by default.
+
+## Connect to Orca
+
+[Orca](https://github.com/stablyai/orca) runs CLI agents (Claude Code, Codex) in terminals. A skill file tells the
+agent how to call this tool. The same skill file serves both methods.
+
+1. In PowerShell: `git clone -b claude/busy-euler-xzojpv https://github.com/knowledgemilenk/Random C:\safereach`
+2. `winget install OpenJS.NodeJS.LTS` if you do not have Node.js. Then open a new PowerShell.
+3. `cd C:\safereach`, then `python -m safereach setup --replica`. Type `ACCEPT`.
+4. `python -m safereach login x`. Log in with a secondary account, wait for the home page, close the window.
    If X refuses the login window, use `python -m safereach import-session x`. In your usual browser, open x.com, then
    F12 > Application > Cookies > `https://x.com`. Copy the values of `auth_token` and `ct0` to the hidden prompts.
-4. Test: `python -m safereach x search "python" --limit 3`. The result must have `"ok": true`.
-5. `python -m safereach skill`. This writes `safereach/SKILL.md` in `.claude/skills` and `.agents/skills`
-   in your user folder. Do this step again if you move the project folder.
-6. In Orca: Settings > Agents > Agent permissions > **Manual**. The Orca default lets agents run commands without
+   For the other sites, do the same with `login reddit` and `login linkedin`.
+5. Test the two methods:
+   `python -m safereach x search "python" --limit 3 --method direct`
+   `python -m safereach x search "python" --limit 3 --method replica`
+6. `python -m safereach skill`. This writes `safereach/SKILL.md` in `.claude/skills` and `.agents/skills`
+   in your user folder. Do this step again after an update, or if you move the project folder.
+7. In Orca: Settings > Agents > Agent permissions > **Manual**. The Orca default lets agents run commands without
    a question. Also, Settings > Terminal: use PowerShell or Command Prompt, not WSL.
-7. Start a **new** Claude Code or Codex session in Orca. Ask: `Use safereach to find 3 X posts about python.`
-8. Approve a command only if it starts with `python -I "C:/safereach/run.py"`, followed by `x`, `reddit` or `linkedin`.
+8. Start a **new** Claude Code or Codex session in Orca. Ask: `Use safereach to find 3 X posts about python.`
+9. To switch, tell the agent `Switch safereach to replica`, or run
+   `python -I "C:/safereach/run.py" method replica` in any Orca terminal. The next command uses it.
+10. Approve a command only if it starts with `python -I "C:/safereach/run.py"`, followed by `x`, `reddit`, `linkedin`,
+    `method` or `status`.
 
 ## Audit
 
 ```
 python -m unittest                          tests
-python tools/audit.py                       code, Python, SBOM and the selected browser
+python tools/audit.py                       code, packages, Python, SBOM and the selected browser
 python tools/audit.py --browser chrome      the same, for Chrome
 python tools/sbom.py                        write sbom.cdx.json again after a code change
 ```

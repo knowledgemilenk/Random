@@ -32,6 +32,8 @@ jobs:
           echo "SAFEREACH_TEST_ENGINE=cloak" >> "$GITHUB_ENV"
       - name: Real browser, sandbox on
         run: python -m unittest tests.test_browser -v
+      - name: Replica method, sandbox on
+        run: python -m unittest tests.test_replica -v
 
   audit:
     runs-on: windows-latest

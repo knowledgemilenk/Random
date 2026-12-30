@@ -53,7 +53,7 @@ def check(site: str, method: str, path: str) -> None:
         raise ReachError(BAD_INPUT, "Request refused: it is not on the read-only list")
 
 
-def resolver_rules(site: str, *, login: bool = False) -> str:
+def resolver_rules(site: str, *, login: bool = False, extension: bool = False) -> str:
     """Chromium --host-resolver-rules value: no DNS result for a host that is not on the list."""
-    hosts = HOSTS[site] + (LOGIN_HOSTS if login else ())
+    hosts = HOSTS[site] + (LOGIN_HOSTS if login else ()) + (("127.0.0.1",) if extension else ())
     return " , ".join(["MAP * ~NOTFOUND", *(f"EXCLUDE {h}" for h in hosts)])

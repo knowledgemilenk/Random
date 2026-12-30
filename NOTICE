@@ -7,3 +7,9 @@ Python and changed. The license text is in LICENSES/OpenCLI-Apache-2.0.txt.
 
 CloakBrowser is not part of this repository. `safereach setup` downloads it from its vendor.
 Its own license applies: https://github.com/CloakHQ/CloakBrowser/blob/main/BINARY-LICENSE.md
+
+The files in replica/extension are copied without changes from the OpenCLI v2.0.3 source (Apache License 2.0).
+
+safereach/replica.py and safereach/public_web.py follow the design, result format and error rules of
+Agent-Reach 1.6.3 (https://github.com/Panniantong/Agent-Reach), MIT License. The code was written again.
+The license text is in LICENSES/Agent-Reach-MIT.txt.

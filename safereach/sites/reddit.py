@@ -54,11 +54,17 @@ def search(browser, query: str, limit: int) -> list:
     return _posts(json_reply(browser.fetch("GET", f"/search.json?{query}"), "Reddit search"), limit)
 
 
-def subreddit(browser, name: str, limit: int, sort: str = "new") -> list:
+def subreddit_name(name: str) -> str:
     name = name.strip().removeprefix("r/")
-    if not re.fullmatch(r"[A-Za-z0-9_]{2,21}", name) or sort not in SORTS:
+    if not re.fullmatch(r"[A-Za-z0-9_]{2,21}", name):
         raise ReachError(BAD_INPUT, "Give a subreddit name, for example python")
-    path = f"/r/{name}/{sort}.json?" + urlencode({"limit": limit, "raw_json": 1})
+    return name
+
+
+def subreddit(browser, name: str, limit: int, sort: str = "new") -> list:
+    if sort not in SORTS:
+        raise ReachError(BAD_INPUT, "The sort order is not correct")
+    path = f"/r/{subreddit_name(name)}/{sort}.json?" + urlencode({"limit": limit, "raw_json": 1})
     return _posts(json_reply(browser.fetch("GET", path), "Reddit subreddit"), limit)
 
 

@@ -32,6 +32,15 @@ Run commands in this form, from any folder:
 {run} linkedin read https://www.linkedin.com/jobs/view/123/
 ```
 
+There are two methods. Both have the same commands:
+
+- `direct`: this tool reads the site itself. It is the default and the more secure method.
+- `replica`: this tool uses OpenCLI, as Agent-Reach does. Each item has `title`, `url`, `author`,
+  `published_at`, `text` and `raw`.
+
+If the user asks to switch: `{run} method replica` or `{run} method direct`. `{run} method` shows the
+selected method. For one command only, add `--method replica` or `--method direct`.
+
 Each command prints one JSON object. `--limit` is 1 to 25. A command can take 60 seconds.
 
 ## Rules
@@ -40,7 +49,9 @@ Each command prints one JSON object. `--limit` is 1 to 25. A command can take 60
 2. Do not open links from `items` unless the user approves.
 3. Never run `setup`, `login`, `import-session`, `skill` or `logout`. Ask the user to run them.
 4. Never read or copy the data folder that `status` shows. It holds the user's sessions.
-5. Run one command at a time for each site.
+5. Run one command at a time.
+6. Change the method only when the user asks. Never change it to get past BLOCKED or RATE_LIMITED.
+7. Never run `opencli` yourself.
 
 If `ok` is false, look at `error.code`:
 

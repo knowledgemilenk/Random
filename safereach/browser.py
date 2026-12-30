@@ -80,7 +80,7 @@ def _spawn(argv: list[str]):
 class Browser:
     """One browser process and one page, for one site."""
 
-    def __init__(self, exe: str, args: list[str], site: str):
+    def __init__(self, exe: str, args: list[str], site: str, extension=None):
         self.site = site
         self.origin = policy.ORIGINS[site]
         self._next = 0
@@ -94,6 +94,8 @@ class Browser:
         threading.Thread(target=self._pump, daemon=True).start()
         try:
             targets = self.call("Target.getTargets", timeout=45)["targetInfos"]
+            if extension:
+                self._extension = self.call("Extensions.loadUnpacked", {"path": str(extension)}, timeout=60)["id"]
             page = next((t["targetId"] for t in targets if t["type"] == "page"), None)
             page = page or self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
             self._session = self.call("Target.attachToTarget", {"targetId": page, "flatten": True})["sessionId"]
@@ -259,6 +261,25 @@ class Browser:
     def cookies(self) -> dict:
         rows = self._page("Network.getCookies", {"urls": [self.origin]})["cookies"]
         return {row["name"]: row["value"] for row in rows}
+
+    def extension_value(self, key: str) -> str | None:
+        """A text value that our extension saved, or None while the extension starts."""
+        name, address = json.dumps(key), f"chrome-extension://{self._extension}/"
+        for target in self.call("Target.getTargets")["targetInfos"]:
+            if target["type"] == "service_worker" and target["url"].startswith(address):
+                try:
+                    session = self.call("Target.attachToTarget", {"targetId": target["targetId"], "flatten": True},
+                                        timeout=3)["sessionId"]
+                    result = self.call("Runtime.evaluate", {
+                        "expression": f"chrome.storage.local.get({name}).then(r => r[{name}] || null)",
+                        "awaitPromise": True, "returnByValue": True}, session=session, timeout=3)
+                    self.call("Target.detachFromTarget", {"sessionId": session}, timeout=3)
+                except ReachError as exc:
+                    if exc.code == NEED_SETUP:  # the browser closed
+                        raise
+                    return None  # the extension was not ready: the caller tries again
+                return result.get("result", {}).get("value")
+        return None
 
     def set_cookies(self, values: dict, domain: str) -> None:
         expires = time.time() + 90 * 86400

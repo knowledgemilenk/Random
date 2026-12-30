@@ -15,7 +15,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from safereach import clean, cli, engine, policy, skill, store
+from safereach import clean, cli, engine, policy, public_web, replica, skill, store
 from safereach.errors import ReachError
 from safereach.sites import json_reply, linkedin, reddit, x
 
@@ -126,6 +126,44 @@ class Skill(Private):
             done = subprocess.run([sys.executable, "-I", str(PACKAGE.parent / "run.py"), "status"], cwd=tmp,
                                   capture_output=True, text=True, timeout=60)
         self.assertTrue(json.loads(done.stdout)["ok"], done.stderr)
+
+
+class Method(Private):
+    def test_switch(self):
+        self.assertEqual(cli._method(), "direct")
+        self.assertEqual(self.code(cli._method, "replica"), "NEED_SETUP")
+        with mock.patch.object(replica, "installed", return_value=True):
+            self.assertEqual(cli._method("replica"), "replica")
+            self.assertEqual(cli._method(), "replica")
+            self.assertEqual(cli._method("direct"), "direct")
+
+    def test_replica_runs_read_commands_only(self):
+        for site, name in replica.COMMANDS.values():
+            self.assertIn(name, {"search", "read", "subreddit", "profile", "tweets", "thread", "job-detail"}, site)
+        self.assertEqual(self.code(replica.plan, "x", "like", "1"), "BAD_INPUT")
+        self.assertEqual(self.code(replica.plan, "x", "thread", "--limit"), "BAD_INPUT")
+        self.assertEqual(replica.plan("x", "thread", "https://x.com/a/status/20"), (["twitter", "thread"], "20"))
+        self.assertEqual(replica.plan("linkedin", "jobs", "dev", 3, "--x")[0][2:], ["--limit", "3", "--location=--x"])
+
+    def test_replica_errors(self):
+        for text, code in (("code: AUTH_REQUIRED\n  message: x", "NEED_LOGIN"), ("message: HTTP 429", "RATE_LIMITED"),
+                           ("message: captcha", "BLOCKED"), ("message: HTTP 404 login", "NOT_FOUND"),
+                           ("message: odd", "SITE_CHANGED")):
+            self.assertEqual(replica._error("ok: false\nerror:\n  " + text).code, code, text)
+
+    def test_replica_environment_is_private(self):
+        with mock.patch.dict(os.environ, {"NODE_OPTIONS": "--require=/evil.js", "OPENCLI_CDP_ENDPOINT": "x"}):
+            env = replica._environment("p")
+        self.assertNotIn("NODE_OPTIONS", env)
+        self.assertNotIn("OPENCLI_CDP_ENDPOINT", env)
+        self.assertTrue(Path(env["HOME"]).is_relative_to(store.root()))
+
+    def test_public_web(self):
+        text = "Title: A\nURL: https://www.reddit.com/r/a/1\nAuthor: N/A\nText:\nbody\nTitle: B\nURL: https://evil.test/r/\nx"
+        rows = public_web.parse_exa(text)
+        self.assertEqual([(r["title"], r["author"], r["text"]) for r in rows][0], ("A", None, "body"))
+        self.assertEqual([public_web._in_scope("reddit", r["url"]) for r in rows], [True, False])
+        self.assertEqual(public_web.attempt("x", "profile", "a"), [])
 
 
 class Clean(unittest.TestCase):

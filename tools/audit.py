@@ -1,6 +1,6 @@
 """Audit the parts that this tool uses. Exit code 1 = a check failed.
 
-    python tools/audit.py                    code, Python, SBOM, and the selected browser
+    python tools/audit.py                    code, packages, Python, SBOM, and the selected browser
     python tools/audit.py --browser chrome   the same, for Chrome
     python tools/audit.py --browser none     without a browser check
 
@@ -12,6 +12,7 @@ import ast
 import datetime
 import json
 import re
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -59,6 +60,21 @@ def code() -> None:
     report(not unsafe, "eval, exec or shell in the code", ", ".join(unsafe) or "none")
 
 
+def replica() -> None:
+    """The npm packages of the replica method, against the npm vulnerability list."""
+    npm = shutil.which("npm")
+    if not npm:
+        return report(False, "replica packages", "npm is not installed, so there was no check")
+    done = subprocess.run([npm, "audit", "--package-lock-only", "--json"], cwd=ROOT / "replica", timeout=90,
+                          capture_output=True, text=True, encoding="utf-8")
+    try:
+        data = json.loads(done.stdout)
+        count, total = data["metadata"]["vulnerabilities"]["total"], data["metadata"]["dependencies"]["total"]
+    except (ValueError, KeyError):
+        return report(False, "replica packages", "npm audit did not finish")
+    report(count == 0, "replica packages", f"{total} packages, {count} known vulnerabilities")
+
+
 def python() -> None:
     end = PYTHON_END.get(sys.version_info[:2])
     ok = bool(end) and datetime.date.today().isoformat() <= end
@@ -93,6 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("--browser", choices=(*engine.BROWSERS, "none"), default=engine.selected())
     args = parser.parse_args()
     code()
+    replica()
     python()
     result = subprocess.run([sys.executable, str(ROOT / "tools/sbom.py"), "--check"], capture_output=True, text=True)
     report(result.returncode == 0, "SBOM", (result.stdout or result.stderr).strip())

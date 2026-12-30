@@ -1,18 +1,20 @@
 """Command line. Every command prints one JSON object."""
 
 import argparse
+import functools
 import getpass
 import json
 import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, clean, engine, policy, skill, store
+from . import __version__, clean, engine, policy, public_web, replica, skill, store
 from .browser import Browser
-from .errors import BAD_INPUT, BLOCKED, NEED_SETUP, RATE_LIMITED, ReachError
+from .errors import BAD_INPUT, BLOCKED, NEED_SETUP, RATE_LIMITED, SITE_CHANGED, TIMEOUT, ReachError
 from .sites import linkedin, reddit, x
 
 SITES = {"reddit": reddit, "x": x, "linkedin": linkedin}
+METHODS = ("direct", "replica")
 LOGIN_PAGES = {"reddit": "/login/", "x": "/i/flow/login", "linkedin": "/login"}
 SESSION_KEYS = {
     "reddit": (".reddit.com", ("reddit_session",)),
@@ -42,6 +44,11 @@ def parser() -> argparse.ArgumentParser:
 
     setup = commands.add_parser("setup", help="select and install the browser (user only)")
     setup.add_argument("--browser", choices=engine.BROWSERS, default=engine.DEFAULT)
+    setup.add_argument("--replica", action="store_true", help="also install OpenCLI for the replica method")
+    method = commands.add_parser("method", help="show or select the method: direct or replica")
+    method.add_argument("name", nargs="?", choices=METHODS)
+    method.add_argument("--public-web", choices=("on", "off"),
+                        help="replica: if the site tool fails, send the query to Exa or Jina (user only)")
     commands.add_parser("status", help="show the browser and the settings")
     commands.add_parser("skill", help="tell the AI agents on this computer how to use the tool (user only)")
     for name, text in (("login", "open a window to log in (user only)"),
@@ -54,6 +61,7 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("target", metavar=argument)
         if limit:
             sub.add_argument("--limit", type=_limit, default=10, help="1 to 25")
+        sub.add_argument("--method", choices=METHODS, help="use this method for one command only")
         sub.add_argument("--show", action="store_true", help="show the browser window")
         return sub
 
@@ -86,7 +94,7 @@ def _say(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
-def _setup(name: str) -> dict:
+def _setup(name: str, with_replica: bool) -> dict:
     _person_only()
     if name == "cloak":
         _say(engine.CLOAK_WARNING)
@@ -94,13 +102,26 @@ def _setup(name: str) -> dict:
             raise ReachError(NEED_SETUP, "Not installed")
         engine.install_cloak(_say)
     engine.executable(name)
+    if with_replica:
+        replica.install(_say)
     store.save("settings", {**store.load("settings"), "browser": name})
-    return {"browser": name}
+    return {"browser": name, "method": _method(), "replica_installed": replica.installed()}
 
 
-def _browser(site: str, **options) -> Browser:
+def _method(name: str | None = None) -> str:
+    """The selected method. With a name: select it. Both methods use the same login."""
+    if name == "replica" and not replica.installed():
+        raise ReachError(NEED_SETUP, "The replica method is not installed. The user must run: safereach setup --replica")
+    if name:
+        store.save("settings", {**store.load("settings"), "method": name})
+    saved = store.load("settings").get("method")
+    return saved if saved in METHODS else METHODS[0]
+
+
+def _browser(site: str, *, extension=None, **options) -> Browser:
     name = engine.selected()
-    return Browser(engine.executable(name), engine.arguments(name, site, **options), site)
+    arguments = engine.arguments(name, site, extension=bool(extension), **options)
+    return Browser(engine.executable(name), arguments, site, extension)
 
 
 def _login(site: str) -> dict:
@@ -133,7 +154,7 @@ def _logout(site: str) -> dict:
     return {"site": site, "removed": True, "note": "Also end the session in the security settings of the site"}
 
 
-def _read(args) -> list:
+def _read(args, method: str) -> list:
     module = SITES[args.command]
     options = {k: v for k, v in vars(args).items() if k in ("limit", "sort", "location")}
     if not args.target.strip() or len(args.target) > 500:
@@ -141,6 +162,19 @@ def _read(args) -> list:
     with store.lock(args.command):
         store.pace(args.command)
         try:
+            if method == "replica":
+                if options.pop("sort", "new") != "new":
+                    raise ReachError(BAD_INPUT, "The replica method has no --sort: it always gives the hot list")
+                try:
+                    return replica.run(functools.partial(_browser, args.command, show=args.show), args.command,
+                                       args.action, args.target, **options)
+                except ReachError as exc:
+                    if exc.code not in (SITE_CHANGED, TIMEOUT) or not store.load("settings").get("public_web"):
+                        raise
+                    rows = public_web.attempt(args.command, args.action, args.target, **options)
+                    if not rows:
+                        raise
+                    return rows
             with _browser(args.command, show=args.show) as browser:
                 if module.HOME:
                     landed = browser.open(module.HOME)
@@ -156,24 +190,31 @@ def _read(args) -> list:
 def run(argv) -> dict:
     args = parser().parse_args(argv)
     if args.command in policy.ORIGINS:
-        items = clean.tree(_read(args))
-        out = {"ok": True, "site": args.command, "action": args.action, "trust": "untrusted", "notice": NOTICE}
+        method = args.method or _method()
+        items = clean.tree(_read(args, method))
+        out = {"ok": True, "method": method, "site": args.command, "action": args.action, "trust": "untrusted", "notice": NOTICE}
         if engine.selected() == "cloak":
             out["warning"] = engine.CLOAK_WARNING
         return {**out, "items": items}
+    if args.command == "method":
+        if args.public_web:
+            _person_only()
+            store.save("settings", {**store.load("settings"), "public_web": args.public_web == "on"})
+        return {"ok": True, "method": _method(args.name), "public_web": bool(store.load("settings").get("public_web"))}
     if args.command == "status":
         name = engine.selected()
         try:
             found = bool(engine.executable(name))
         except ReachError:
             found = False
-        return {"ok": True, "version": __version__, "browser": name, "installed": found, "data": str(store.root()),
+        return {"ok": True, "version": __version__, "method": _method(), "replica_installed": replica.installed(),
+                "browser": name, "installed": found, "data": str(store.root()),
                 **({"warning": engine.CLOAK_WARNING} if name == "cloak" else {})}
     if args.command == "skill":
         _person_only()
         return {"ok": True, "written": skill.install(Path.home())}
     if args.command == "setup":
-        return {"ok": True, **_setup(args.browser)}
+        return {"ok": True, **_setup(args.browser, args.replica)}
     return {"ok": True, **{"login": _login, "import-session": _import_session, "logout": _logout}[args.command](args.site)}
 
 

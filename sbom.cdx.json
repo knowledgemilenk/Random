@@ -39,7 +39,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "90bf7095a2e2f235435db13ed2c6895930ce9057b65bd7142a49622db4cf50c2"
+              "content": "88f1f29267496a4bffeec6c725dbbff0c10b92793fe22241bd3be5aa7c586629"
             }
           ]
         },
@@ -61,7 +61,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "4b311817d6b4656eae7e57c5ae84ff5bf2498df6e0920c9eb333e2b8c4756ef8"
+              "content": "4fec3d3a2e5e900362ba277bafb8e12fa086904bf23a6341aa598b5b037d1445"
             }
           ]
         },
@@ -72,7 +72,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "6c99cc60329633bc6292427d157324e0c8d7a2fd2d11947287c78adc27f64491"
+              "content": "1bfaafdead08b6ee9d45f3a4f5c63a17214485c21e0acb01697143b2256698e1"
             }
           ]
         },
@@ -94,7 +94,29 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "b02069110aaa12b15942cff074e88ffafbcab2ce6978eee42c579dd476b02e6e"
+              "content": "883f48b83417ca7ee6cd24f8bc63e0f1df9160739b74624d4b3f0081934bb155"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/public_web.py",
+          "name": "safereach/public_web.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1d59bbaf3d9248d7f2d992ff6a1f237175620817979364a90bc55caea58e9e82"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/replica.py",
+          "name": "safereach/replica.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "51a8e4472acdd3a1fb08cad541bb325caba6512e2a50fd26f3994d57714bc76b"
             }
           ]
         },
@@ -127,7 +149,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "21b2c7abff8677dfaa9c3a49fd8e9286fde669cc89884ca08a711733e6617c01"
+              "content": "52864e02a8e6906003aac54a8e9d24248e747eca06a283d3385038a29243b864"
             }
           ]
         },
@@ -138,7 +160,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "bb5fe2cf92572738a59da0226775df6b0aa16d7ede555982e5bf6b0241a103ac"
+              "content": "1237a555d3729686778611f7135eea3e8b2d8a18fa8484dfd2671c9ae68fbb27"
             }
           ]
         },
@@ -149,7 +171,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "8a94fa4391a8a487fb19834e902e84ea48888f902deb725ecb4a41d4312ae19c"
+              "content": "9f44a99aec5978d8233169597036aa027849b9b91f2ea6e2b38a50639355ae47"
             }
           ]
         },
@@ -250,11 +272,352 @@
     },
     {
       "type": "library",
-      "bom-ref": "opencli",
+      "bom-ref": "npm:@colors/colors",
+      "scope": "optional",
+      "name": "@colors/colors",
+      "version": "1.5.0",
+      "purl": "pkg:npm/%40colors/colors@1.5.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a28582ae564fd758bc1889928d31d81cb92f1433f8f274b8fb6d389c66f54625ff59760798903620823dfded8359569b08449d5bb841004cc746a527f4e515bd"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:@jackwener/opencli",
+      "scope": "optional",
       "name": "@jackwener/opencli",
       "version": "2.0.3",
       "purl": "pkg:npm/%40jackwener/opencli@2.0.3",
-      "scope": "excluded",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0a499aadd5f0118621f34b0831734bd08f0bb5d2c9346321480f84f6fd9e167d7a0216ab8888ed2633ac31966e33b8ff8b92adeb4ac83ca6bf7073c532657178"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:@mixmark-io/domino",
+      "scope": "optional",
+      "name": "@mixmark-io/domino",
+      "version": "2.3.0",
+      "purl": "pkg:npm/%40mixmark-io/domino@2.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3ba17c62fe7e870e327a00ac48d839d8973baf72522f54b96673bab98e401ed10ccf4ba35903b0a53e379744c0cd6fc7a0adc7a244ec643df67cfaa70e5d25ef"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(BSD-2-Clause AND MIT)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:@mozilla/readability",
+      "scope": "optional",
+      "name": "@mozilla/readability",
+      "version": "0.6.0",
+      "purl": "pkg:npm/%40mozilla/readability@0.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8ee1b9556878a808afcd301e333bd8f71b3d1d8e6b01caf613823bb624920a8911162ed7219080bbdd999124ec223d4e3dc78289f2f77297ed78fde90d3f7f41"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:acorn",
+      "scope": "optional",
+      "name": "acorn",
+      "version": "8.19.2",
+      "purl": "pkg:npm/acorn@8.19.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5255f3d5b9bee63af9f3eeb06c86e9d9da147855bc8fe690ccb42374fe68de3ca6609e06cd071882a10aacc5c6fb8192690dd407aa45e939adc50c0b98baba80"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:ansi-regex",
+      "scope": "optional",
+      "name": "ansi-regex",
+      "version": "5.0.1",
+      "purl": "pkg:npm/ansi-regex@5.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "aae2505e54d25062f62c7f52517a3c570b18e2ca1a9e1828e8b3529bce04d4b05c13cb373b4c29762473c91f73fd9649325316bf7eea38e6fda5d26531410a15"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:argparse",
+      "scope": "optional",
+      "name": "argparse",
+      "version": "2.0.1",
+      "purl": "pkg:npm/argparse@2.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f3ef56a9e6db173a57f4e47e59ae8edbd6ac22881e44ccdc1ad00835da4c1c7c80835d1fd3969215505b704a867ff3d7c35123019faadbf6c4060dc3beeacadd"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Python-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:cli-table3",
+      "scope": "optional",
+      "name": "cli-table3",
+      "version": "0.6.5",
+      "purl": "pkg:npm/cli-table3@0.6.5",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f96ff979f4d1ef2e47443ee0002c3dc908ea315bc430b04799ba0cfe43d66a6f87f879b2ae08e1e989dc54a2b5db6619917acbb9dcd3b80ba4530f459cc7fb21"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:commander",
+      "scope": "optional",
+      "name": "commander",
+      "version": "14.0.3",
+      "purl": "pkg:npm/commander@14.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1fecb4268fd3d5167da8f3f8121d6991c41c2d1825ada25a48ba323ad1f1bba01aa648d6542cb64a2b75410e31dc39e0f2a0e54ac6447adee0e4fab4e8cbd383"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:emoji-regex",
+      "scope": "optional",
+      "name": "emoji-regex",
+      "version": "8.0.0",
+      "purl": "pkg:npm/emoji-regex@8.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3128d8cdc58d380d1ec001e9cf4331a5816fc20eb28f2d4d1b7c6d7a8ab3eb8e150a8fd13e09ebd7f186b7e89cde2253cd0f04bb74dd335e126b09d5526184e8"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:is-fullwidth-code-point",
+      "scope": "optional",
+      "name": "is-fullwidth-code-point",
+      "version": "3.0.0",
+      "purl": "pkg:npm/is-fullwidth-code-point@3.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cf29a6e7ebbeb02b125b20fda8d69e8d5dc316f84229c94a762cd868952e1c0f3744b8dbee74ae1a775d0871afd2193e298ec130096c59e2b851e83a115e9742"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:js-yaml",
+      "scope": "optional",
+      "name": "js-yaml",
+      "version": "4.3.3",
+      "purl": "pkg:npm/js-yaml@4.3.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "05af2a0ac357c6f7e7189c84c5bab0b2d9f9205c2af170b61e4cd69896acb6d0f2d01fb00cf859e827f0712a5251c8230a189cf1504f406d32ba6161a1f4f4ad"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:string-width",
+      "scope": "optional",
+      "name": "string-width",
+      "version": "4.2.3",
+      "purl": "pkg:npm/string-width@4.2.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c0ac90450a63274b08a7ad84ad265d1ac8cc256b1aa79a1136284786ee86ec954effd8c807a5327af2feb57b8eaab9e0f23fdcc4a4d6c96530bd24eb8a2673fe"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:strip-ansi",
+      "scope": "optional",
+      "name": "strip-ansi",
+      "version": "6.0.1",
+      "purl": "pkg:npm/strip-ansi@6.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "637f153d21dcaa416b0a916743dbee4979aabaebf9a1738aa46793e9a1abaf7a3719cf409556ba2417d448e0a76f1186645fbfd28a08ecaacfb944b3b54754e4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:turndown",
+      "scope": "optional",
+      "name": "turndown",
+      "version": "7.2.5",
+      "purl": "pkg:npm/turndown@7.2.5",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "10a66f08214787cb16b6da4032cd7453a9e2645276729cfc2e408f972971a06e09707179d09ec41e79c15b7018d6a5ed50cbbb9038c2a7b767820075b086ea11"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:turndown-plugin-gfm",
+      "scope": "optional",
+      "name": "turndown-plugin-gfm",
+      "version": "1.0.2",
+      "purl": "pkg:npm/turndown-plugin-gfm@1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bf0cfdb5fbc5ed737f8c4d1d1a805e8b71575aebe597bf2887309942e39bf998d6aecddad1785056898911bd908785474cf3513b818f661d15ed545b896c2446"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:undici",
+      "scope": "optional",
+      "name": "undici",
+      "version": "7.30.1",
+      "purl": "pkg:npm/undici@7.30.1",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d372ab31b8c814359047944d3eb4b0ddb775af5d89a7215097dff2c6351b26daa48e6965a82e65163661eae8deb8908aafc10e42f456f3bd8ecbf6b3fa72d8c6"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm:ws",
+      "scope": "optional",
+      "name": "ws",
+      "version": "8.23.4",
+      "purl": "pkg:npm/ws@8.23.4",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7c2bc15bde74b023d0771b7d867c4cbc135f12ea155feca85f8ec07c557596b3641f65156b9d5e93d338e0c6cd62a27cc8be9a901dc935dcd26068de0efdc333"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "opencli-extension",
+      "name": "OpenCLI browser extension",
+      "version": "1.0.27",
+      "scope": "optional",
       "licenses": [
         {
           "license": {
@@ -262,10 +625,158 @@
           }
         }
       ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/LICENSE",
+          "name": "replica/extension/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0210b8b66cf00358242cb921ba2be3a46dfe0190159b1b952388a3880ce1ff54"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/dist/background.js",
+          "name": "replica/extension/dist/background.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5ab521820eec07cc360541d11873e02c1c2e6f63defd7fa599b7c6d9c0046517"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/icons/icon-128.png",
+          "name": "replica/extension/icons/icon-128.png",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "4b146c873a1f6e21f129e9d9ad7a6e56d48f64f536ef160468e967f265c424a4"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/icons/icon-16.png",
+          "name": "replica/extension/icons/icon-16.png",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "41f055dfbcfa48a06d81c2733d686a39ab6c4aae3efa1e26247dddf4fa00ec95"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/icons/icon-32.png",
+          "name": "replica/extension/icons/icon-32.png",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "415856e54bd712b13bc369b404cc0676080ad9fe5836bd82f5e066097ebc33e7"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/icons/icon-48.png",
+          "name": "replica/extension/icons/icon-48.png",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "60a028b636ae832d995158ecec742c47cad7784187ab06108410154194217184"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/idle.html",
+          "name": "replica/extension/idle.html",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a7ce613c2d1c48adc243a1e8125abe76644615df65538e0f468dd06a95222957"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/manifest.json",
+          "name": "replica/extension/manifest.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "01e605d4e6ca706b8ad6ed780bdf918bbb2beb42060459ee2326727931948c0f"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/popup.html",
+          "name": "replica/extension/popup.html",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "37215847a4be981631c457678a1125f44ba8d2d1859973290f2bfc1e01b35a9d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "replica/extension/popup.js",
+          "name": "replica/extension/popup.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e2422dafc81ea9c83d5d6b483dd6ad08c84ffcc922a46be4cd64b95e23e3c3b3"
+            }
+          ]
+        }
+      ],
       "properties": [
         {
           "name": "safereach:role",
-          "value": "source of adapted logic in safereach/sites; not installed"
+          "value": "replica method only; copied from the OpenCLI v2.0.3 source"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "nodejs",
+      "name": "Node.js",
+      "version": ">=20.18.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "description": "Replica method only. The user installs it."
+    },
+    {
+      "type": "library",
+      "bom-ref": "agent-reach",
+      "name": "agent-reach",
+      "version": "1.6.3",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:github/panniantong/agent-reach@v1.6.3",
+      "properties": [
+        {
+          "name": "safereach:role",
+          "value": "source of the replica design and result format; not installed"
         }
       ]
     },
@@ -290,7 +801,10 @@
       "dependsOn": [
         "cpython",
         "cloakbrowser",
-        "chrome"
+        "chrome",
+        "nodejs",
+        "opencli-extension",
+        "npm:@jackwener/opencli"
       ]
     },
     {
@@ -300,5 +814,5 @@
       ]
     }
   ],
-  "serialNumber": "urn:uuid:2d1e7456-0389-51fa-9d20-f58ba6199c47"
+  "serialNumber": "urn:uuid:ff970f56-76ae-5fe5-ae08-6cc4874a4851"
 }

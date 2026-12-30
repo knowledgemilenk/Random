@@ -118,7 +118,7 @@ def parse_timeline(instructions, limit: int) -> list:
     return rows[:limit]
 
 
-def _handle(name: str) -> str:
+def handle(name: str) -> str:
     name = name.strip().removeprefix("@")
     if not re.fullmatch(r"[A-Za-z0-9_]{1,15}", name):
         raise ReachError(BAD_INPUT, "Give an X user name, for example OpenAI")
@@ -141,7 +141,7 @@ def search(browser, query: str, limit: int) -> list:
 
 
 def profile(browser, name: str) -> list:
-    handle = _handle(name)
+    wanted = handle(name)
 
     def use(status, text):
         for user in _nodes(_found(_data(status, text))):
@@ -149,7 +149,7 @@ def profile(browser, name: str) -> list:
             screen = dig(core, "screen_name") or dig(old, "screen_name")
             followers = dig(user, "relationship_counts", "followers")
             followers = dig(old, "followers_count") if followers is None else followers
-            if not screen or screen.lower() != handle.lower() or followers is None:
+            if not screen or screen.lower() != wanted.lower() or followers is None:
                 continue
             return [{
                 "username": screen,
@@ -164,11 +164,11 @@ def profile(browser, name: str) -> list:
             }]
         return None
 
-    return _capture(browser, f"/{handle}", "UserByScreenName", use)
+    return _capture(browser, f"/{wanted}", "UserByScreenName", use)
 
 
 def posts(browser, name: str, limit: int) -> list:
-    return _capture(browser, f"/{_handle(name)}", r"UserByScreenName|UserOriginalsTimeline|UserTweets", _posts(limit))
+    return _capture(browser, f"/{handle(name)}", r"UserByScreenName|UserOriginalsTimeline|UserTweets", _posts(limit))
 
 
 def post_id(target: str) -> str:
