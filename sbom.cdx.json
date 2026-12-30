@@ -17,7 +17,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "58a4f00c500fb6eeb9303c5a47642c7aab8f5003035bb9b04687803153e5714d"
+              "content": "a9ccf21e55f2ee78069a6e764ff25b5a609e05922c34a80a1446ad8aebd2d02b"
             }
           ]
         },
@@ -39,7 +39,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "88f1f29267496a4bffeec6c725dbbff0c10b92793fe22241bd3be5aa7c586629"
+              "content": "18800200c91b2790dee6eae2b917931e596a9677634f302237556a95dcb2678d"
             }
           ]
         },
@@ -61,7 +61,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "4fec3d3a2e5e900362ba277bafb8e12fa086904bf23a6341aa598b5b037d1445"
+              "content": "fb4137586a8d693ba44703acfeb9b911e857676b27e5cafa6f4f7c4c1424d98d"
             }
           ]
         },
@@ -94,7 +94,18 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "883f48b83417ca7ee6cd24f8bc63e0f1df9160739b74624d4b3f0081934bb155"
+              "content": "dccb2e9c78f2710409668859643accda12a30f64d273bda88d34033e91842410"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/programs.py",
+          "name": "safereach/programs.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "80a32194e34a4991dc135b5fa3177d62d9e5dba69ae05e96f695c2d48d131ac3"
             }
           ]
         },
@@ -116,7 +127,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "51a8e4472acdd3a1fb08cad541bb325caba6512e2a50fd26f3994d57714bc76b"
+              "content": "92839c25893746f38b77367f113b07959586531dcbd34ab19668869edc00b381"
             }
           ]
         },
@@ -128,6 +139,28 @@
             {
               "alg": "SHA-256",
               "content": "b1fa4a6b6a624179b215763e51378c24ad1c62a3e9557972dc25d0ad77d83ae0"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/bilibili.py",
+          "name": "safereach/sites/bilibili.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b1415ea323926ceec69ef79de3caee06c60997f30476c0ff853805dd81283178"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "safereach/sites/github.py",
+          "name": "safereach/sites/github.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "39929ced2ea574db45bd8d052517e8b613dec3246e56f53f2b4581ab945f363a"
             }
           ]
         },
@@ -171,7 +204,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "9f44a99aec5978d8233169597036aa027849b9b91f2ea6e2b38a50639355ae47"
+              "content": "81df8e92489ea455eb001a6a1c8b1e5d74f6de948e151abb26e776116155ea8c"
             }
           ]
         },
@@ -182,7 +215,7 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "fcf0cf8063ddcf2f447f54e9a8b6aee49695520575270cf011a5e55a4ae6255d"
+              "content": "58a4dd81232bfb58289631c040bd426df5d0c546ecf46407d50d90d18e5065e5"
             }
           ]
         }
@@ -760,6 +793,20 @@
       "description": "Replica method only. The user installs it."
     },
     {
+      "type": "application",
+      "bom-ref": "gh",
+      "name": "GitHub CLI",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "description": "Replica method for GitHub only. The user installs it."
+    },
+    {
       "type": "library",
       "bom-ref": "agent-reach",
       "name": "agent-reach",
@@ -814,5 +861,5 @@
       ]
     }
   ],
-  "serialNumber": "urn:uuid:ff970f56-76ae-5fe5-ae08-6cc4874a4851"
+  "serialNumber": "urn:uuid:30d80a84-8f68-5525-b79f-84e8779cbc5a"
 }

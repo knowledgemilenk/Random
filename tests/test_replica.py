@@ -44,6 +44,11 @@ class Handler(test_browser.Handler):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             self.seen.append((host, self.command, self.path, dict(self.headers), ""))
             return self._send(REPLIES.get(name, {}))
+        if host == "api.bilibili.com":
+            path = path.replace("/wbi/", "/")
+            data = test_browser.BILIBILI.get(path, {"wbi_img": {n: "https://i0.hdslb.com/bfs/wbi/" + 32 * "a" + ".png"
+                                                                for n in ("img_url", "sub_url")}})
+            return self._send({"code": 0, "message": "0", "data": data})
         if "currentJobId=42" in self.path:
             return self._send(JOB, "text/html")
         if name in ("", "home", "search") or path.startswith("/jobs/"):
@@ -92,6 +97,10 @@ class Replica(test_browser.RealBrowser):
     def test_linkedin(self):
         self.check("linkedin", ["a", '"ajax:1"'], (("jobs", "dev", "--location", "London"), "title", "Dev"),
                    (("read", "42"), "text", "Write code."))
+
+    def test_bilibili(self):
+        self.check("bilibili", None, (("search", "a"), "title", "A word"), (("hot",), "title", "Video"),
+                   (("read", "BV1xx411c7mD"), "author", "up"), (("subtitle", "BV1xx411c7mD"), "text", "line 2"))
 
 
 for _name in dir(test_browser.RealBrowser):

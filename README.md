@@ -1,6 +1,6 @@
 # safereach
 
-Read-only access to Reddit, X and LinkedIn jobs for an AI agent, on Windows.
+Read-only access to Reddit, X, LinkedIn jobs, GitHub and Bilibili for an AI agent, on Windows.
 It has two methods: `direct` (no third-party packages) and `replica` (the Agent-Reach method, with OpenCLI).
 
 ## Install
@@ -24,8 +24,13 @@ python -m safereach import-session x           type your session keys at a hidde
 | `reddit` | `reddit_session` |
 | `x` | `auth_token`, `ct0` |
 | `linkedin` | `li_at`, `JSESSIONID` |
+| `bilibili` | `SESSDATA` (only for subtitles) |
 
-X search needs a login. X sometimes shows profiles, posts and threads without one.
+X search needs a login. X sometimes shows profiles, posts and threads without one. GitHub needs no login. Bilibili needs
+one only for subtitles.
+
+**Known problem (December 2026):** Reddit refuses `/search.json` with "blocked by network security", also for users who
+are logged in. A new login does not help. Both methods use this address. Other Reddit commands can also fail.
 
 `setup`, `login`, `import-session` and `skill` refuse to run without a terminal. This stops an accident, not a hostile agent:
 a program can imitate a terminal. Do not give the agent permission to run these commands.
@@ -42,6 +47,12 @@ python -m safereach x posts OpenAI
 python -m safereach x thread https://x.com/OpenAI/status/123
 python -m safereach linkedin jobs "python developer" --location London
 python -m safereach linkedin read https://www.linkedin.com/jobs/view/123/
+python -m safereach github search "claude mcp stars:10..300" --limit 10
+python -m safereach github read owner/repo              also a link to an issue or pull request
+python -m safereach bilibili search "Claude Code" --limit 5
+python -m safereach bilibili read https://www.bilibili.com/video/BV1xx411c7mD
+python -m safereach bilibili hot --limit 5
+python -m safereach bilibili subtitle BV1xx411c7mD
 python -m safereach status
 python -m safereach logout x
 ```
@@ -56,6 +67,19 @@ Each command prints one JSON object. `--limit` is 1 to 25. Each command reads on
 | `SITE_CHANGED` | Tell the user: the tool needs a repair |
 | `NOT_FOUND`, `BAD_INPUT` | Correct the input |
 
+### The one-hour pause
+
+After `BLOCKED` or `RATE_LIMITED`, the tool pauses that site for one hour. To ignore the pause, add `--bypass` and a time:
+
+```
+python -m safereach x search "python" --bypass 1m       ignore the pause of X for 1 minute
+python -m safereach x search "python" --bypass 1h       ignore the pause of X for 1 hour
+```
+
+The time is `30s`, `1m`, `1h` and so on, with a maximum of 24 hours. It starts now and applies to all commands for that
+site. The 10 seconds between commands stay. `--bypass` removes only the pause of this tool. It cannot remove a block
+of the site, and more requests after a block increase the risk for your account.
+
 ## Two methods
 
 Both methods have the same commands and use the same login. The switch is one saved setting.
@@ -66,6 +90,8 @@ Both methods have the same commands and use the same login. The switch is one sa
 | Method of | this project | Agent-Reach 1.6.3, written again here |
 | Needs | Python | Python and Node.js 20.18.1 or newer |
 | Packages | none | 18 npm packages, fixed hashes |
+| GitHub | public API, no account | your `gh` program and its login, then the public API |
+| Bilibili | data addresses of the Bilibili page | OpenCLI |
 | Result format | fields for each site | `title`, `url`, `author`, `published_at`, `text`, `raw` |
 
 ```
@@ -102,7 +128,7 @@ agent how to call this tool. The same skill file serves both methods.
 9. To switch, tell the agent `Switch safereach to replica`, or run
    `python -I "C:/safereach/run.py" method replica` in any Orca terminal. The next command uses it.
 10. Approve a command only if it starts with `python -I "C:/safereach/run.py"`, followed by `x`, `reddit`, `linkedin`,
-    `method` or `status`.
+    `github`, `bilibili`, `method` or `status`.
 
 ## Audit
 

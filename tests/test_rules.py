@@ -15,9 +15,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from safereach import clean, cli, engine, policy, public_web, replica, skill, store
+from safereach import clean, cli, engine, policy, programs, public_web, replica, skill, store
 from safereach.errors import ReachError
-from safereach.sites import json_reply, linkedin, reddit, x
+from safereach.sites import bilibili, github, json_reply, linkedin, reddit, x
 
 PACKAGE = Path(cli.__file__).parent
 
@@ -42,13 +42,23 @@ class Policy(Private):
     def test_only_read_requests_pass(self):
         good = [("reddit", "GET", "/search.json?q=a"), ("reddit", "GET", "/r/python/new.json"),
                 ("reddit", "GET", "/comments/abc12.json?limit=1"),
-                ("linkedin", "GET", "/voyager/api/voyagerJobsDashJobCards?q=1")]
+                ("linkedin", "GET", "/voyager/api/voyagerJobsDashJobCards?q=1"),
+                ("bilibili", "GET", "https://api.bilibili.com/x/web-interface/view?bvid=BV1xx411c7mD"),
+                ("bilibili", "GET", "https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/1a2b?auth_key=1")]
         for row in good:
             policy.check(*row)
         bad = [("reddit", "POST", "/api/comment"), ("reddit", "POST", "/search.json"), ("reddit", "GET", "/api/me.json"),
                ("x", "POST", "/i/api/graphql/a/CreateTweet"), ("x", "POST", "/i/api/graphql/a/UserTweets"),
                ("x", "GET", "/i/api/1.1/dm/inbox_initial_state.json"), ("x", "GET", "/i/api/graphql/a/TweetDetail"),
                ("linkedin", "GET", "/voyager/api/messaging/conversations"),
+               ("bilibili", "POST", "https://api.bilibili.com/x/web-interface/view"),
+               ("bilibili", "GET", "https://api.bilibili.com/x/web-interface/nav"),
+               ("bilibili", "GET", "http://api.bilibili.com/x/web-interface/view"),
+               ("bilibili", "GET", "https://a@api.bilibili.com/x/web-interface/view"),
+               ("bilibili", "GET", "https://api.bilibili.com:444/x/web-interface/view"),
+               ("bilibili", "GET", "https://evil.test/api.bilibili.com/x/web-interface/view"),
+               ("bilibili", "GET", "https://a.hdslb.com/bfs/subtitle/../../x"),
+               ("reddit", "GET", "https://api.bilibili.com/x/web-interface/view"),
                ("reddit", "GET", "https://evil.test/search.json"), ("reddit", "GET", "//evil.test/search.json"),
                ("reddit", "GET", "/\\evil.test/search.json"), ("reddit", "GET", "/search.json\n/x")]
         for row in bad:
@@ -104,6 +114,23 @@ class Store(Private):
         self.assertEqual(self.code(store.pace, "x"), "RATE_LIMITED")
         store.pace("reddit")
 
+    def test_bypass(self):
+        self.assertEqual([store.seconds(t) for t in ("30s", "1m", "1h", "1D")], [30, 60, 3600, 86400])
+        for text in ("", "0m", "1", "m", "-1m", "25h", "2d", "1m; x", "1.5h"):
+            self.assertEqual(self.code(store.seconds, text), "BAD_INPUT", text)
+        with mock.patch("time.sleep"), mock.patch("time.time") as now:
+            now.return_value = 1000.0
+            store.cool_down("x")
+            self.assertEqual(self.code(store.pace, "x"), "RATE_LIMITED")
+            store.pace("x", 60)
+            store.cool_down("x")  # blocked again: the bypass stays on for its time
+            now.return_value = 1059.0
+            store.pace("x")
+            now.return_value = 1061.0
+            self.assertEqual(self.code(store.pace, "x"), "RATE_LIMITED")  # then the pause is back
+            now.return_value = 4601.0
+            store.pace("x")
+
 
 class Skill(Private):
     def test_install(self):
@@ -139,7 +166,8 @@ class Method(Private):
 
     def test_replica_runs_read_commands_only(self):
         for site, name in replica.COMMANDS.values():
-            self.assertIn(name, {"search", "read", "subreddit", "profile", "tweets", "thread", "job-detail"}, site)
+            self.assertIn(name, {"search", "read", "subreddit", "profile", "tweets", "thread", "job-detail", "video", "hot",
+                                 "subtitle"}, site)
         self.assertEqual(self.code(replica.plan, "x", "like", "1"), "BAD_INPUT")
         self.assertEqual(self.code(replica.plan, "x", "thread", "--limit"), "BAD_INPUT")
         self.assertEqual(replica.plan("x", "thread", "https://x.com/a/status/20"), (["twitter", "thread"], "20"))
@@ -164,6 +192,83 @@ class Method(Private):
         self.assertEqual([(r["title"], r["author"], r["text"]) for r in rows][0], ("A", None, "body"))
         self.assertEqual([public_web._in_scope("reddit", r["url"]) for r in rows], [True, False])
         self.assertEqual(public_web.attempt("x", "profile", "a"), [])
+
+
+class GitHub(Private):
+    ROW = {"full_name": "a/b", "html_url": "https://github.com/a/b", "owner": {"login": "a"}, "stargazers_count": 5,
+           "created_at": "2026-01-01T00:00:00Z", "description": "d"}
+
+    def answers(self, path, accept=github.JSON):
+        github._check(path)
+        if path.startswith("/search"):
+            return json.dumps({"items": [self.ROW, self.ROW]})
+        if path.endswith("/readme"):
+            return "# Read me"
+        if "/comments" in path:
+            return json.dumps([{"user": {"login": "c"}, "body": "hello"}])
+        if "/issues/" in path:
+            return json.dumps({"title": "T", "body": "B", "comments": 1, "user": None, "pull_request": {}, "html_url": "u"})
+        return json.dumps(self.ROW)
+
+    def test_targets(self):
+        for text, parts in (("a/b", ("a", "b", None)), ("https://github.com/a/b.git", ("a", "b", None)),
+                            ("https://github.com/a/b/pull/7?x=1#c", ("a", "b", "7"))):
+            self.assertEqual(github.target_parts(text), parts)
+        for text in ("a", "../user", "a/..", "https://evil.test/a/b", "a/b/c", "a/b\nx", "https://github.com/a/b/settings"):
+            self.assertEqual(self.code(github.target_parts, text), "BAD_INPUT", text)
+        for path in ("/user", "/repos/a/b/actions/secrets", "/repos/a/b/../../../user", "//evil.test", "/graphql"):
+            self.assertEqual(self.code(github._check, path), "BAD_INPUT", path)
+
+    def test_both_methods(self):
+        with mock.patch.object(github, "_api", self.answers), mock.patch.object(github, "_gh", self.answers):
+            self.assertEqual(github.run("direct", "search", "q", 1)[0]["stars"], 5)
+            self.assertEqual(github.run("direct", "read", "a/b", 5)[0]["readme"], "# Read me")
+            issue = github.run("direct", "read", "https://github.com/a/b/pull/7", 5)[0]
+            self.assertEqual((issue["kind"], issue["comments"][0]["text"]), ("pull request", "hello"))
+            for action, target, text in (("search", "q", "d"), ("read", "a/b", "# Read me"),
+                                         ("read", "https://github.com/a/b/issues/7", "B\n\n@c: hello")):
+                row = github.run("replica", action, target, 5)[0]
+                self.assertEqual((set(row), row["text"]), ({"title", "url", "author", "published_at", "text", "raw"}, text))
+
+    def test_public_api_is_the_second_way(self):
+        with mock.patch.object(github, "_api", self.answers), mock.patch.object(github.programs, "find", return_value=None):
+            self.assertEqual(github.run("replica", "search", "q", 5)[0]["title"], "a/b")
+
+    def test_programs_are_not_from_the_current_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            name = "tool.exe" if sys.platform == "win32" else "tool"
+            (Path(tmp) / name).write_text("", "utf-8")
+            (Path(tmp) / name).chmod(0o755)
+            old = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with mock.patch.dict(os.environ, {"PATH": os.pathsep.join(("", ".", "sub/.."))}):
+                    self.assertIsNone(programs.find("tool"))
+                with mock.patch.dict(os.environ, {"PATH": tmp}):
+                    self.assertTrue(programs.find("tool"))
+            finally:
+                os.chdir(old)
+
+
+class Bilibili(Private):
+    def test_ids(self):
+        good = "BV1xx411c7mD"
+        for text in (good, f"https://www.bilibili.com/video/{good}/?p=2", f"https://b23.tv/{good}"):
+            self.assertEqual(bilibili.video_id(text), good)
+        with mock.patch.object(bilibili, "_long_link", return_value=f"https://www.bilibili.com/video/{good}?share=1"):
+            self.assertEqual(bilibili.video_id("https://b23.tv/abc123"), good)
+        with mock.patch.object(bilibili, "_long_link", return_value=f"https://evil.test/video/{good}"):
+            self.assertEqual(self.code(bilibili.video_id, "https://b23.tv/abc123"), "BAD_INPUT")
+        for text in ("BV1", "--limit", f"https://evil.test/video/{good}", f"http://127.0.0.1/video/{good}"):
+            self.assertEqual(self.code(bilibili.video_id, text), "BAD_INPUT", text)
+
+    def test_site_errors(self):
+        def browser(status, text):
+            return mock.Mock(fetch=lambda *a: {"status": status, "text": text})
+        for status, text, code in ((412, "<html>", "BLOCKED"), (200, '{"code":-352}', "BLOCKED"),
+                                   (200, '{"code":-404}', "NOT_FOUND"), (200, '{"code":-799}', "RATE_LIMITED"),
+                                   (200, '{"code":7}', "SITE_CHANGED"), (200, "<html>", "SITE_CHANGED")):
+            self.assertEqual(self.code(bilibili.search, browser(status, text), "q", 1), code, text)
 
 
 class Clean(unittest.TestCase):
@@ -249,7 +354,7 @@ class Commands(Private):
 
     def test_an_agent_cannot_do_setup_or_login(self):
         with mock.patch("sys.stdin", io.StringIO("ACCEPT\n")):
-            for argv in (["setup"], ["skill"], ["login", "x"], ["import-session", "x"]):
+            for argv in (["setup"], ["skill"], ["login", "x"], ["login", "bilibili"], ["import-session", "x"]):
                 status, out = self.main(*argv)
                 self.assertEqual((status, out["error"]["code"]), (1, "NEED_SETUP"))
 
@@ -263,6 +368,9 @@ class Commands(Private):
         with mock.patch.object(cli, "_browser", side_effect=ReachError("BLOCKED", "b")):
             self.assertEqual(self.main("reddit", "search", "a")[1]["error"]["code"], "BLOCKED")
             self.assertEqual(self.main("reddit", "search", "a")[1]["error"]["code"], "RATE_LIMITED")
+            self.assertEqual(self.main("reddit", "search", "a", "--bypass", "x")[1]["error"]["code"], "BAD_INPUT")
+            with mock.patch.object(store, "MIN_INTERVAL", 0):
+                self.assertEqual(self.main("reddit", "search", "a", "--bypass", "1m")[1]["error"]["code"], "BLOCKED")
         self.assertGreater(store.load("rate-reddit")["cooldown_until"], time.time() + 3000)
 
 

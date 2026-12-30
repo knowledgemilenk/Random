@@ -23,8 +23,8 @@ _FETCH = """async (q) => {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), q.timeout);
   try {
-    const r = await fetch(q.path, {method: q.method, headers: q.headers, body: q.body ?? undefined,
-                                   credentials: 'include', signal: stop.signal});
+    const r = await fetch(q.address, {method: q.method, headers: q.headers, body: q.body ?? undefined,
+                                   credentials: q.credentials, signal: stop.signal});
     const text = await r.text();
     return {status: r.status, url: r.url, type: r.headers.get('content-type') || '',
             text: text.slice(0, q.max), cut: text.length > q.max};
@@ -193,7 +193,7 @@ class Browser:
         """Go to a page of the site. Returns the path where the browser stopped."""
         with self._ready:
             self._events.clear()
-        result = self._page("Page.navigate", {"url": self.origin + path}, timeout=timeout)
+        result = self._page("Page.navigate", {"url": path if path.startswith("https://") else self.origin + path}, timeout=timeout)
         if result.get("errorText"):
             raise ReachError(TIMEOUT, f"The page did not open: {result['errorText']}")
         with self._ready:
@@ -215,8 +215,11 @@ class Browser:
     def fetch(self, method: str, path: str, *, headers: dict | None = None, body: str | None = None,
               timeout: float = 30) -> dict:
         """Send one permitted request from the page, with its session. Returns status, type and text."""
-        policy.check(self.site, method, path)
-        reply = self.evaluate(_FETCH, {"origin": self.origin, "method": method, "path": path, "headers": headers or {},
+        address = policy.check(self.site, method, path)
+        host = urlsplit(address).hostname
+        # A file server gets no session: its address came from a site reply.
+        send = "omit" if host.endswith(".hdslb.com") else "include"
+        reply = self.evaluate(_FETCH, {"origin": self.origin, "method": method, "address": address, "credentials": send, "headers": headers or {},
                                        "body": body, "timeout": int(timeout * 1000), "max": MAX_BODY}, timeout + 10)
         if reply.get("moved"):
             raise ReachError(BLOCKED, f"The site moved the browser to {reply['moved']}")
@@ -224,7 +227,7 @@ class Browser:
             raise ReachError(TIMEOUT, f"The site request failed ({reply['failed']})")
         if reply["cut"]:
             raise ReachError(SITE_CHANGED, "The site reply is too large")
-        if not reply["url"].startswith(self.origin + "/"):
+        if not reply["url"].startswith(f"https://{host}/"):
             raise ReachError(BLOCKED, "The site sent the request to a different host")
         return reply
 

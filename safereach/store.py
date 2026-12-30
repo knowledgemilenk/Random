@@ -3,14 +3,16 @@
 import contextlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 
-from .errors import BUSY, RATE_LIMITED, ReachError
+from .errors import BAD_INPUT, BUSY, RATE_LIMITED, ReachError
 
 MIN_INTERVAL = 10.0
 COOLDOWN = 3600.0
+MAX_BYPASS = 86400
 
 
 def root() -> Path:
@@ -69,18 +71,38 @@ def lock(site: str):
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
 
 
-def pace(site: str) -> None:
-    """Keep a minimum time between commands. Stop during a cooldown. Call with the lock held."""
+def environment() -> dict:
+    """The variables for a program that we start, without those that can change what Node.js or gh loads."""
+    return {k: v for k, v in os.environ.items() if not k.upper().startswith(("OPENCLI_", "NODE_", "GH_HOST", "GH_DEBUG"))}
+
+
+def seconds(text: str) -> int:
+    """30s, 1m, 2h or 1d as seconds."""
+    match = re.fullmatch(r"([1-9][0-9]{0,5})([smhd])", text.strip().lower())
+    value = int(match[1]) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[match[2]] if match else 0
+    if not 0 < value <= MAX_BYPASS:
+        raise ReachError(BAD_INPUT, "Write --bypass as 30s, 1m or 1h. The maximum is 24h")
+    return value
+
+
+def pace(site: str, bypass: int = 0) -> None:
+    """Keep a minimum time between commands. Stop during a pause. Call with the lock held.
+
+    `bypass` (seconds): from now until that time, ignore the pause of this site.
+    """
     state = load(f"rate-{site}")
     now = time.time()
+    if bypass:
+        state["bypass_until"] = now + bypass
     left = state.get("cooldown_until", 0) - now
-    if left > 0:
-        raise ReachError(RATE_LIMITED, f"{site} is paused for {int(left) + 1} more seconds. Do not retry before that")
+    if left > 0 and not now < state.get("bypass_until", 0) <= now + MAX_BYPASS:
+        raise ReachError(RATE_LIMITED, f"{site} is paused for {int(left) + 1} more seconds. Do not retry before that. "
+                                       "Only if the user asks for it: add --bypass 10m")
     wait = MIN_INTERVAL - (now - state.get("last", 0))
     if 0 < wait <= MIN_INTERVAL:
         time.sleep(wait)
-    save(f"rate-{site}", {"last": time.time()})
+    save(f"rate-{site}", {**state, "last": time.time()})
 
 
 def cool_down(site: str) -> None:
-    save(f"rate-{site}", {"last": time.time(), "cooldown_until": time.time() + COOLDOWN})
+    save(f"rate-{site}", {**load(f"rate-{site}"), "last": time.time(), "cooldown_until": time.time() + COOLDOWN})

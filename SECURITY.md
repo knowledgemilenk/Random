@@ -11,10 +11,10 @@
 | A different program controls the browser | Control goes through a private pipe. No network port opens. |
 | Hostile web page | The Chromium sandbox stays on. Our functions run in an isolated world. Downloads and extensions are off. |
 | One site gets the session of another | One browser profile for each site. |
-| Hostile project folder | Agents use `python -I run.py`, so Python loads no file from the current folder. |
+| Hostile project folder | Agents use `python -I run.py`, so Python loads no file from the current folder. The tool does not start `node`, `npm` or `gh` from it. |
 | Session keys in logs | Hidden prompt. Keys are not accepted as arguments. Error messages do not contain them. |
 | Hostile instructions in a post | The tool removes invisible characters and marks the output as untrusted. |
-| Account block | One command at a time, 10 seconds between commands, and a one-hour stop after a block. |
+| Account block | One command at a time, 10 seconds between commands, and a one-hour stop after a block. `--bypass` turns off that stop for a time: the skill file tells the agent to use it only when you ask. |
 
 ## The replica method is less secure
 
@@ -26,6 +26,9 @@ profiles, the read-only command list and the fixed hashes. But these risks are p
 - **Powerful extension.** The OpenCLI extension can read cookies and control all tabs of its browser.
 - **More code.** 18 npm packages. OpenCLI also has write commands. This tool never runs them.
 - **Hostile page.** OpenCLI runs its code inside the page, so a hostile page can change the result.
+- **Your GitHub login.** For GitHub, this method uses the `gh` program if you have it. Then the agent can also read your
+  private repositories. The tool sends only GET requests for repositories, READMEs, issues and pull requests. The `direct`
+  method uses no account and sees public data only.
 - **Text query.** With `--public-web on`, Exa or Jina gets your query. They never get your session.
 
 Differences from Agent-Reach 1.6.3, all for security or speed:
@@ -39,7 +42,8 @@ Differences from Agent-Reach 1.6.3, all for security or speed:
 | Copies the login from your Chrome | You log in, or type the keys |
 | Can use a daemon that already runs | Refuses it |
 | Public web first for a channel that you did not add | Public web only after a failure, and only if you turn it on |
-| Many sites, updates itself | Three sites, fixed versions |
+| Bilibili with `bili-cli` (seven more direct Python packages) | Bilibili with OpenCLI, which is already installed |
+| Many sites, updates itself | Five sites, fixed versions |
 
 ## Risks that remain
 

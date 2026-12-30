@@ -62,6 +62,8 @@ def build() -> dict:
          "properties": _props(role="replica method only; copied from the OpenCLI v2.0.3 source")},
         {"type": "platform", "bom-ref": "nodejs", "name": "Node.js", "version": ">=20.18.1", "scope": "optional",
          "licenses": [{"license": {"id": "MIT"}}], "description": "Replica method only. The user installs it."},
+        {"type": "application", "bom-ref": "gh", "name": "GitHub CLI", "scope": "optional",
+         "licenses": [{"license": {"id": "MIT"}}], "description": "Replica method for GitHub only. The user installs it."},
         {"type": "library", "bom-ref": "agent-reach", "name": "agent-reach", "version": "1.6.3", "scope": "excluded",
          "licenses": [{"license": {"id": "MIT"}}], "purl": "pkg:github/panniantong/agent-reach@v1.6.3",
          "properties": _props(role="source of the replica design and result format; not installed")},

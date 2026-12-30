@@ -44,6 +44,17 @@ CARD = {"jobCardUnion": {"jobPostingCard": {"jobPostingTitle": "Dev", "jobPostin
 JOB = '<h1>Dev</h1><a href="/company/co">Co</a><div id="job-details">About the job Write code.</div>'
 
 
+VIDEO = {"bvid": "BV1xx411c7mD", "cid": 3, "title": "Video", "owner": {"name": "up", "mid": 2}, "pubdate": 1252458549,
+         "rights": {}, "stat": {"view": 9}, "desc": "about"}
+BILIBILI = {
+    "/x/web-interface/view": VIDEO,
+    "/x/web-interface/popular": {"list": [VIDEO]},
+    "/x/web-interface/search/type": {"result": [{"bvid": "BV1xx411c7mD", "title": 'A <em class="keyword">word</em>'}]},
+    "/x/player/v2": {"login_mid": 1, "subtitle": {"subtitles": [
+        {"lan": "en", "subtitle_url": "//aisubtitle.hdslb.com/bfs/ai_subtitle/prod/1a?auth_key=1"}]}},
+}
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     seen = []
 
@@ -51,7 +62,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         data = (body if isinstance(body, str) else json.dumps(body)).encode()
         self.send_response(200)
         self.send_header("Content-Type", kind)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "*"))
+        self.send_header("Access-Control-Allow-Credentials", "true")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -60,7 +72,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         host, path = self.headers["Host"].split(":")[0], self.path.split("?")[0]
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         self.seen.append((host, self.command, self.path, dict(self.headers), body))
-        if path == "/search.json":
+        if host == "api.bilibili.com":
+            self._send({"code": 0, "data": BILIBILI[path]} if path in BILIBILI else {"code": -404})
+        elif host == "aisubtitle.hdslb.com":
+            self._send({"body": [{"from": 0, "to": 1, "content": "line 1"}, {"from": 1, "to": 2, "content": "line 2"}]})
+        elif path == "/search.json":
             self._send({"data": {"children": [{"kind": "t3", "data": {"id": "p1", "title": "Hello"}}]}})
         elif path == "/r/moved/new.json":
             self.send_response(302)
@@ -175,6 +191,9 @@ class RealBrowser(unittest.TestCase):
             (("reddit", "read", "1abc"), "title", "Post"),
             (("linkedin", "jobs", "dev", "--location", "London"), "title", "Dev"),
             (("linkedin", "read", "42"), "description", "Write code."),
+            (("bilibili", "search", "a"), "title", "A word"), (("bilibili", "hot"), "views", 9),
+            (("bilibili", "read", "BV1xx411c7mD"), "author", "up"),
+            (("bilibili", "subtitle", "BV1xx411c7mD"), "text", "line 1\nline 2"),
         ]
         for argv, key, value in cases:
             with self.subTest(argv):

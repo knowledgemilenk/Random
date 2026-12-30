@@ -20,10 +20,10 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import store
+from . import programs, store
 from .errors import (BAD_INPUT, BLOCKED, BUSY, NEED_LOGIN, NEED_SETUP, NOT_FOUND, RATE_LIMITED, SITE_CHANGED, TIMEOUT,
                      ReachError)
-from .sites import linkedin, reddit, x
+from .sites import bilibili, linkedin, reddit, x
 
 FILES = Path(__file__).resolve().parents[1] / "replica"
 EXTENSION = FILES / "extension"
@@ -42,6 +42,10 @@ COMMANDS = {
     ("x", "thread"): ("twitter", "thread"),
     ("linkedin", "jobs"): ("linkedin", "search"),
     ("linkedin", "read"): ("linkedin", "job-detail"),
+    ("bilibili", "search"): ("bilibili", "search"),
+    ("bilibili", "read"): ("bilibili", "video"),
+    ("bilibili", "hot"): ("bilibili", "hot"),
+    ("bilibili", "subtitle"): ("bilibili", "subtitle"),
 }
 
 
@@ -57,7 +61,7 @@ def _package() -> Path:
 
 
 def _node() -> str:
-    node = shutil.which("node")
+    node = programs.find("node")
     text = ""
     if node:
         text = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=20).stdout
@@ -81,7 +85,7 @@ def install(progress=lambda message: None) -> None:
     if installed():
         return
     _node()
-    npm = shutil.which("npm")
+    npm = programs.find("npm")
     if not npm:
         raise ReachError(NEED_SETUP, "npm is not installed. Install Node.js again")
     progress("Installation of OpenCLI 2.0.3 (18 packages, fixed hashes)")
@@ -103,10 +107,9 @@ def install(progress=lambda message: None) -> None:
 
 def _environment(profile: str = "") -> dict:
     """OpenCLI gets a private home folder, so it does not load plugins from ~/.opencli."""
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("OPENCLI_", "NODE_"))}
     home = str(_folder() / "home")
     os.makedirs(home, mode=0o700, exist_ok=True)
-    return {**env, "HOME": home, "USERPROFILE": home, "OPENCLI_PROFILE": profile, "OPENCLI_WINDOW": "background",
+    return {**store.environment(), "HOME": home, "USERPROFILE": home, "OPENCLI_PROFILE": profile, "OPENCLI_WINDOW": "background",
             "CI": "1"}  # CI stops the OpenCLI update check
 
 
@@ -128,7 +131,7 @@ def _daemon(node: str):
         if probe.connect_ex(("127.0.0.1", PORT)) == 0:
             raise ReachError(BUSY, f"A different program uses port {PORT}, possibly your own OpenCLI. Close it")
     quiet = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
-    process = subprocess.Popen([node, str(_package() / "dist/src/daemon.js")], env=_environment(), **quiet,
+    process = subprocess.Popen([node, str(_package() / "dist/src/daemon.js")], env=_environment(), cwd=_folder(), **quiet,
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         deadline = time.monotonic() + 15
@@ -165,11 +168,11 @@ def _error(output: str) -> ReachError:
     code, message = field("code").upper(), (field("message") or "OpenCLI failed")[:300]
     low = message.lower()
     if code in ("ACCOUNT_RISK", "CAPTCHA_REQUIRED") or any(
-            w in low for w in ("captcha", "account_risk", "network security", "challenge")):
+            w in low for w in ("captcha", "account_risk", "network security", "challenge", "http 412", "(-412)", "(-352)")):
         kind = BLOCKED
-    elif code in ("RATE_LIMITED", "RATE_LIMIT") or "http 429" in low or "too many requests" in low:
+    elif code in ("RATE_LIMITED", "RATE_LIMIT") or "http 429" in low or "too many requests" in low or "(-799)" in low:
         kind = RATE_LIMITED
-    elif "http 404" in low or code == "NOT_FOUND":
+    elif "http 404" in low or "(-404)" in low or "(62002)" in low or code == "NOT_FOUND":
         kind = NOT_FOUND
     elif "AUTH" in code or "LOGIN" in code or any(
             w in low for w in ("login", "log in", "logged in", "sign in", "http 401")):
@@ -182,11 +185,12 @@ def _error(output: str) -> ReachError:
     return ReachError(kind, f"OpenCLI: {message}")
 
 
-def opencli(node: str, profile: str, arguments: list[str], target: str) -> list[dict]:
+def opencli(node: str, profile: str, arguments: list[str], target: str | None) -> list[dict]:
     """Run one read command. `--` stops OpenCLI from reading the user's text as an option."""
     try:
-        done = subprocess.run([node, str(_package() / "dist/src/main.js"), *arguments, "-f", "json", "--", target],
-                              env=_environment(profile), timeout=COMMAND_TIMEOUT, stdin=subprocess.DEVNULL,
+        done = subprocess.run([node, str(_package() / "dist/src/main.js"), *arguments, "-f", "json",
+                               *(["--", target] if target else [])],
+                              env=_environment(profile), cwd=_folder(), timeout=COMMAND_TIMEOUT, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired:
         raise ReachError(TIMEOUT, "OpenCLI did not finish") from None
@@ -215,7 +219,7 @@ def _item(row: dict) -> dict:
             if value not in (None, ""):
                 return str(value)
         return None
-    created = row.get("created_utc")
+    created = row.get("created_utc") or row.get("pubdate_ts")
     return {
         "title": pick("title", "name"),
         "url": pick("url", "link"),
@@ -227,14 +231,16 @@ def _item(row: dict) -> dict:
     }
 
 
-# ── the nine read actions ──
+# ── the read actions ──
 
 
-def plan(site: str, action: str, target: str, limit: int = 10, location: str | None = None) -> tuple[list, str]:
+def plan(site: str, action: str, target: str, limit: int = 10, location: str | None = None) -> tuple[list, str | None]:
     """(OpenCLI arguments, target). The target goes through the same checks as in the direct method."""
     if (site, action) not in COMMANDS:
         raise ReachError(BAD_INPUT, "This action is not on the read-only list")
     arguments = list(COMMANDS[site, action])
+    if site == "bilibili" and action in ("read", "subtitle"):
+        return arguments, bilibili.video_id(target)
     if action == "read":
         if site == "reddit":
             return [*arguments, "--limit", "20"], reddit.post_id(target)
@@ -248,6 +254,8 @@ def plan(site: str, action: str, target: str, limit: int = 10, location: str | N
         target = x.handle(target)
     elif action == "subreddit":
         target = reddit.subreddit_name(target)
+    elif action == "hot":
+        target = None
     if location:
         arguments.append(f"--location={location}")
     return arguments, target
@@ -259,7 +267,21 @@ def run(open_browser, site: str, action: str, target: str, limit: int = 10, loca
         raise ReachError(NEED_SETUP, "The replica method is not installed. The user must run: safereach setup --replica")
     node = _node()
     with _daemon(node), open_browser(extension=EXTENSION) as browser:
-        rows = opencli(node, _connected(browser), arguments, target)
+        try:
+            rows = opencli(node, _connected(browser), arguments, target)
+        except ReachError as exc:
+            if action == "subtitle" and "returned no data" in exc.message:
+                raise ReachError(NOT_FOUND, "No subtitles for this browser session. Most subtitles need a login. "
+                                            "The user can run: safereach login bilibili") from None
+            raise
+    if site == "bilibili" and action == "read":  # OpenCLI gives one row for each field
+        video = {row["raw"].get("field"): row["raw"].get("value") for row in rows}
+        video.update(author=re.sub(r" \(mid: \d+\)$", "", video.get("author") or ""),
+                     pubdate_ts=int(video.get("pubdate_ts") or 0), url=f"https://www.bilibili.com/video/{target}")
+        return [_item(video)]
+    if site == "bilibili" and action == "subtitle":  # OpenCLI gives one row for each line
+        return [{**_item({"url": f"https://www.bilibili.com/video/{target}"}), "raw": {"lines": len(rows)},
+                 "text": "\n".join(row["text"] or "" for row in rows)}]
     if (site, action) == ("reddit", "read"):  # one item: the post, then its comments
         post, comments = rows[0], rows[1:]
         post["text"] = "\n".join([post["text"] or "", *(f"\n@{c['author'] or ''}: {c['text'] or ''}" for c in comments)])
