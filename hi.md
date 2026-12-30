@@ -384,7 +384,7 @@ the post
 
 _Seen 2026-12-30 06:14 UTC_
 
-From the `devvit.plugin` schemas in `@devvit/protos`. An app has no database or network of its own. It asks Reddit for each of these through a service.
+From the `devvit.plugin` schemas in `@devvit/protos`. An app gets what it needs from Reddit through a set of services.
 
 | Service | What the app gets |
 |---|---|
