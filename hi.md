@@ -145,3 +145,24 @@ From field comments and examples in `@devvit/protos`.
 - Each video has a `transcoding_status`, so uploads are converted in the background after posting.
 - "GIFs" are stored as video, marked with `is_gif`.
 - Uploads of widget images go through a "lease": the client asks `POST /r/{subreddit}/api/widget_image_upload_s3` for permission, and the route's name shows that the file then goes to Amazon S3.
+
+## 10. GraphQL: one address, named queries, no query text sent
+
+_Seen 2026-12-30 06:05 UTC_
+
+From the code of `@devvit/cli` (`lib/http/gql.js`) and `@devvit/reddit`.
+
+- Reddit's own command line tool sends GraphQL as `POST https://gql-fed.reddit.com`, signed with an OAuth bearer token.
+- The body has three parts: `operationName`, `variables`, and `extensions.persistedQuery` with `version: 1` and a `sha256Hash`. This is the "persisted query" pattern: the server already holds the query, and the client sends only its fingerprint. An outsider watching the traffic sees which query ran, but not its text.
+- "fed" stands for federation: a code comment points to a "fed migration guide". A federated graph is one GraphQL address in front of several services that each own part of the data. An older address, `gql.reddit.com`, appears only in a comment next to deprecated types.
+- Each client registers its own version of a query: `GetSubredditInfoById` has a different hash in the command line tool and in the app library.
+
+Operations named in the code:
+
+| Kind | Operations |
+|---|---|
+| Read | `Identity`, `GetSubredditInfoById`, `GetSubredditInfoByName`, `GetSubredditLeaderboard`, `GetSubredditStyles`, `GetUserSocialLinks`, `GetThumbnailV2`, `GetDevvitPostData`, `GetVaultContactByAddress`, `GetVaultContactByUserId` |
+| Change | `CreateShareUrl`, `SetSuggestedSort` |
+
+- Reads start from fields such as `subredditInfoById`, `postInfoById`, `user.profile` and `vault.contact`, with the same `t5_` and `t3_` ids as the REST API.
+- Changes take a single `input` object and answer with `ok` plus the result.
