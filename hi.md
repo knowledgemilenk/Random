@@ -33,7 +33,7 @@ Written last, from the observations below. Numbers in brackets point to them.
 - **Clients:** the web site, the Android app and the iOS app are three clients of one backend (14).
 - **Ways in:** people open pages, clients ask GraphQL, and programs use the REST API with OAuth (10, 11, 12).
 - **Data:** every object has a typed id such as `t3_…` for a post, and lists are paged with those ids (7, 8).
-- **Front end:** web components, drawn on the server first and by Lit in the browser (20).
+- **Front end:** web components built with Lit. The same templates can also be drawn on the server (20).
 - **Backend:** r2, the old Python application, still stands behind the REST API. Newer services sit around it (12, 13, 28).
 - **Between services:** what happens is published as events, and other services react to them (17, 18, 19).
 - **Apps inside posts:** they get their own address, their own servers and a fixed set of services (15, 16, 22, 23).
