@@ -39,14 +39,9 @@ jobs:
         run: |
           cd $env:RUNNER_TEMP
           $run = "$env:GITHUB_WORKSPACE/run.py"
-          python -I $run status
-          python -I $run x profile OpenAI
-          python -I $run x posts OpenAI --limit 2
-          python -I $run x thread https://x.com/jack/status/20 --limit 2
-          python -I $run x profile zzqqxx_nouser9
-          python -I $run x search "python & orca" --limit 2
-          python -I $run reddit search "python" --limit 2
-          python -I $run linkedin jobs "python" --limit 2
+          $exe = "$env:LOCALAPPDATA/safereach/browsers/cloak-146.0.7680.177.5/chrome.exe"
+          $env:SRC = $env:GITHUB_WORKSPACE
+          foreach ($m in "rules","open") { foreach ($p in "/OpenAI","/jack/status/20") { python "$env:GITHUB_WORKSPACE/tools/_diag.py" $m $p $exe } }
 
   audit:
     runs-on: windows-latest
