@@ -180,3 +180,16 @@ From `@devvit/cli` (`util/auth.js`, `lib/http/oauth.js`, `lib/auth/`).
 5. API calls then go to **`https://oauth.reddit.com`**, not `www`, with `Authorization: Bearer <token>`. Example: `GET /api/v1/me.json`.
 
 The same bearer token also works for GraphQL. So `www` handles people and sign-in, `oauth` handles REST calls from programs, and `gql-fed` handles GraphQL.
+
+## 12. www.reddit.com is one address with at least two applications behind it
+
+_Seen 2026-12-30 06:06 UTC_
+
+From the settings of `@devvit/cli` (`lib/config.js`), which list each production address next to its internal test copy.
+
+- For normal use, the site and the sign-in endpoints are both `https://www.reddit.com`. In Reddit's test setup they are two separate services: `reddit` for `/api/v1` sign-in, and `reddit-service-shreddit` for the pages people open.
+- So the web front end is its own application, called **Shreddit**. That matches the asset folder seen live: the CAPTCHA page loads its icon from `www.redditstatic.com/shreddit/`.
+- The older application is called **r2**. Code comments call the REST API "the r2 API" and describe its quirks as "R2 bug", and the sign-in functions are named `fetchR2OAuthGrant` and `fetchR2OAuthRefresh`.
+- GraphQL is a third service, `reddit-service-graphql`.
+
+Reading: requests to `www.reddit.com` are routed by path, either to Shreddit for pages or to r2 for `/api/...`. The routing itself is an inference from these settings. I could not watch it happen.
