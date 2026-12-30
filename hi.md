@@ -136,15 +136,15 @@ From field comments and examples in `@devvit/protos`.
 | Host | What it serves |
 |---|---|
 | `i.redd.it` | original images |
-| `preview.redd.it` | resized previews and avatars |
+| `preview.redd.it` | avatars in the examples; the name suggests resized previews too |
 | `v.redd.it` | video |
 | `styles.redditmedia.com` | subreddit icons and banners, under `/t5_<id>/styles/` |
 
 - Each video is offered three ways: an MPEG-DASH playlist (`DASHPlaylist.mpd`), an HLS playlist (`HLSPlaylist.m3u8`) and a plain MP4 as a fallback (`DASH_1080.mp4?source=fallback`).
 - A separate low-quality file (`DASH_96.mp4`) feeds the preview shown while dragging the progress bar.
-- Each video has a `transcoding_status`, so uploads are converted in the background after posting.
+- Each video has a `transcoding_status`, so uploads are converted in the background.
 - "GIFs" are stored as video, marked with `is_gif`.
-- Widget images are uploaded with a "lease". The client asks `POST /r/{subreddit}/api/widget_image_upload_s3`, gets the form fields for a direct upload to Amazon S3 plus a WebSocket address, and sends the file to S3 itself. The file never passes through Reddit's own servers.
+- Widget images are uploaded with a "lease". The client asks `POST /r/{subreddit}/api/widget_image_upload_s3`, gets the form fields for a direct upload to Amazon S3 plus a WebSocket address, and sends the file to S3 itself. So the file does not pass through Reddit's application servers.
 
 ## 10. GraphQL: one address, named queries, no query text sent
 
@@ -223,8 +223,8 @@ From `context.proto` in `@devvit/protos`.
 
 - The list of clients that can show an app is short: `ANDROID`, `IOS` and `SHREDDIT`. So the web site is treated as a client of the same backend, next to the two mobile apps.
 - Mobile versions are written as year, release number in that year, attempt and build number, such as 2025, release 1. The web client has a normal `major.minor.patch` version instead.
-- All three get posts from GraphQL. The app data of a post is passed through as an opaque block, so that, in the words of the schema, the backend and web view code can "update without client changes". That avoids waiting for app store releases.
-- Older structures are kept working and marked `deprecated`, since old mobile versions stay in use for a long time.
+- All three receive app posts and promoted posts through GraphQL. The app data of a post is passed through as an opaque block, so that, in the words of the schema, the backend and web view code can "update without client changes".
+- Older structures are kept and marked `deprecated` instead of removed, probably because old versions of the mobile apps stay in use.
 
 ## 15. Interactive posts are small web pages in a frame, with a signed pass
 
@@ -234,7 +234,7 @@ From `context.proto`, `surface.proto`, `post.proto` and `request_context.proto` 
 
 - An interactive post, such as a game, is a web page shown inside the post. It lives on its own domain, not on `reddit.com`: `https://{app}-{location}-{version}-webview.devvit.net/`. The separate domain keeps app code away from Reddit's cookies.
 - The page is opened with a signed token (a JWT) in the address. The token holds the app and its version, the post, the subreddit and the user. The app's server trusts the token, so the page cannot claim to be someone else.
-- The page never calls Reddit directly for actions such as "show a form" or "open this link". It sends a message to the client around it, called an **effect**, and the client does it.
+- For actions such as "show a form" or "open this link", the page sends a message to the client around it, called an **effect**, and the client does it.
 - Effects defined so far include showing a form or a message, going to an address, creating an order, subscribing to live updates, sharing, and entering full screen.
 - An app needs the user's agreement to act in their name. There are three permissions: submit a post, submit a comment, and subscribe to a subreddit.
 
@@ -252,6 +252,6 @@ From `orchestrator.proto`, `autoscaler.proto`, `standby.proto` and `compute_clus
 | Autoscaler | the only part allowed to change how many copies run |
 
 - The runtime exists in production, canary and staging versions, on Google Cloud (GKE is named) and on AWS. An earlier Go-based runtime is marked deprecated.
-- An app can have no running copy at all. The first request makes the autoscaler start one ("ensure pod exists").
-- To make that start fast, "standby" pods wait without an app and load one when it is needed.
+- An app can have no running copy at all. When one is needed, the autoscaler is asked to bring it back to at least one ("ensure pod exists").
+- "Standby" pods wait without an app and load one when it is needed, presumably to make starts faster.
 - App files are stored on S3 or Google Cloud Storage, and static files are served through a CDN.
