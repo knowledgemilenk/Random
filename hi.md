@@ -255,3 +255,29 @@ From `orchestrator.proto`, `autoscaler.proto`, `standby.proto` and `compute_clus
 - An app can have no running copy at all. When one is needed, the autoscaler is asked to bring it back to at least one ("ensure pod exists").
 - "Standby" pods wait without an app and load one when it is needed, presumably to make starts faster.
 - App files are stored on S3 or Google Cloud Storage, and static files are served through a CDN.
+
+## 17. Every action is an event named by source, action and noun
+
+_Seen 2026-12-30 06:08 UTC_
+
+From `events.proto` and `options.proto`, stored in the compiled schema set of `@devvit/protos`.
+
+Reddit names what happens with three words: who did it, what they did, and to what.
+
+| Event an app receives | Source | Action | Noun |
+|---|---|---|---|
+| Post submitted | `backend` | `submit` | `post` |
+| Post created | `firehose` | `create` | `post` |
+| Post edited | `backend` | `edit` | `post` |
+| Post flair changed | `backend` | `apply_flair` | `post` |
+| Comment submitted | `backend` | `submit` | `comment` |
+| Comment reported | `backend` | `report` | `comment` |
+| Post held back by AutoModerator | `automoderator` | `filter` | `post` |
+| Post approved | `moderator` or `admin` | `approve` or `unremove` | `post` |
+| Someone joins a subreddit | `backend` | `subscribe` | `subreddit` |
+| Account deleted | `backend` | `deactivate` | `user` |
+
+- One event for an app can come from several real ones. "Post deleted" covers `delete` by the author and `remove`, `takedown` and `purge` by Reddit staff.
+- A deletion carries who did it (`USER`, `ADMIN`, `MODERATOR`) and a reason such as `SPAM` or `LEGAL`.
+- "Submitted" and "created" are two separate events for the same post, from different sources. An app that wants to react only once must pick one.
+- The same events go to two places: the gateway for apps, and the firehose for data customers.
