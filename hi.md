@@ -404,3 +404,16 @@ From the `devvit.plugin` schemas in `@devvit/protos`. An app has no database or 
 - 25 more require that the post or comment belongs to that subreddit.
 - 15 of these 95 only write a warning by default. A central switch can turn on refusal for chosen apps.
 - The other 56 have no such rule in the schema. Most of them read data, or handle moderator mail and private messages. The schema does not say what else the server checks.
+
+## 24. Static files sit in Amazon S3, behind Fastly, and are cached practically forever
+
+_Seen 2026-12-30 06:15 UTC_
+
+Seen live, in the response headers that `reverse-api-engineer` recorded for `https://www.redditstatic.com/shreddit/assets/favicon/64x64.png`. This was the only Reddit file the CAPTCHA page loaded.
+
+- `x-amz-server-side-encryption: AES256` is a header that Amazon S3 adds, so the file is stored there.
+- `via: 1.1 varnish` and `server: snooserv` show that it is served through Fastly, like the pages (observation 1).
+- `cache-control: max-age=2147483648, immutable` tells the browser to keep it for 68 years without asking again. So a changed file needs a new address.
+- `alt-svc: h3` offers HTTP/3. The page itself did not offer it.
+- `timing-allow-origin` lists only `www.reddit.com` and `reddit.com`, which lets Reddit's own pages measure how fast these files load.
+- The page is the opposite: `cache-control: private, no-store`, so it is never kept.
