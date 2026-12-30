@@ -346,7 +346,7 @@ From `realtime.proto` and `event.proto` in `@devvit/protos`, and the code of `@d
 - Messages come back to the page as ordinary browser `message` events of type `devvit-message`. There are three kinds: subscribed, unsubscribed, and data.
 - A comment in the schema says the client receives these messages "on a websocket connection".
 - The client adds a prefix to each channel name, and the library removes it again. Presumably this keeps two apps with the same channel name apart.
-- WebSockets are also used for uploads: a request to upload a widget image returns a storage form and a `websocket_url`, presumably to report when the image is ready.
+- Uploads use a WebSocket too (observation 9), presumably to report when the image is ready.
 
 Not seen: the address of the live connection. It is not in any of the published packages.
 
