@@ -456,7 +456,7 @@ _Seen 2026-12-30 06:16 UTC_
 From `experiments.proto`, `feature.proto`, `context.proto` and `user.proto` in `@devvit/protos`.
 
 - A system called **Decider** gives a user one variant of an experiment, looked up by the experiment's name.
-- Getting a variant and being counted are two steps. The second is called *exposure*. The schema says to record it "where experiment behavior diverges, including for control users". So people who never reach the changed part need not be counted.
+- Getting a variant and being counted are two steps. One call can do both, but does not by default. The second step is called *exposure*. The schema says to record it "where experiment behavior diverges, including for control users". So people who never reach the changed part need not be counted.
 - If Decider does not answer, the app gets no variant and carries on. A broken experiment does not break the page.
 - Variants also reach app pages with the post itself: its GraphQL data holds a list of experiment names and variants. One real name in the code is `devvit_require_trusted_events`.
 - Only Reddit's own apps may use the experiments service.
