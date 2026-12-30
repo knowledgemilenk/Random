@@ -237,3 +237,21 @@ From `context.proto`, `surface.proto`, `post.proto` and `request_context.proto` 
 - The page never calls Reddit directly for actions such as "show a form" or "open this link". It sends a message to the client around it, called an **effect**, and the client does it.
 - Effects defined so far include showing a form or a message, going to an address, creating an order, subscribing to live updates, sharing, and entering full screen.
 - An app needs the user's agreement to act in their name. There are three permissions: submit a post, submit a comment, and subscribe to a subreddit.
+
+## 16. App code runs in Kubernetes pods, on Google Cloud and AWS
+
+_Seen 2026-12-30 06:06 UTC_
+
+From `orchestrator.proto`, `autoscaler.proto`, `standby.proto` and `compute_cluster.proto` in `@devvit/protos`.
+
+| Part | Job |
+|---|---|
+| Gateway (`devvit-gateway.reddit.com`) | receives calls for apps and passes them on |
+| Orchestrator | prepares an app version for one installation, and removes it |
+| Runtime, called Elysium | runs the app's code |
+| Autoscaler | the only part allowed to change how many copies run |
+
+- The runtime exists in production, canary and staging versions, on Google Cloud (GKE is named) and on AWS. An earlier Go-based runtime is marked deprecated.
+- An app can have no running copy at all. The first request makes the autoscaler start one ("ensure pod exists").
+- To make that start fast, "standby" pods wait without an app and load one when it is needed.
+- App files are stored on S3 or Google Cloud Storage, and static files are served through a CDN.
