@@ -27,3 +27,14 @@ Disallow: /
 ```
 
 Its comments point to Reddit's Public Content Policy. The file is dated 1 July 2024 (`last-modified`). So automated crawling of the site is not welcome, and the approved way to read Reddit from a program is its official Data API with a registered app. These notes describe how the site is built. They are not a basis for a scraper.
+
+## 3. A plain HTTP client gets a JavaScript challenge, not the page
+
+_Seen 2026-12-30 05:58 UTC_
+
+- `GET https://www.reddit.com/` from `curl` returns `200` with about 8 KB of HTML. It holds an animated logo and a hidden form, and no Reddit content.
+- The form submits back to the same address by `GET` with four fields: `solution`, `js_challenge=1`, `jsc_token` and `jsc_orig_r`. An inline script fills in `solution` when the page loads and submits the form.
+- The status is `200`, not `403`, so a client that only checks the status code would think it got the home page.
+- The page has a strict CSP (`default-src 'none'`), and scripts run only with a per-response nonce.
+- It sets one cookie at this point, `edgebucket`, valid for two years on `reddit.com`.
+- A real browser passes this step by itself. I did not write anything that solves it outside a browser.
