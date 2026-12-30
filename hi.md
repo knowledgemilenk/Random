@@ -166,3 +166,17 @@ Operations named in the code:
 
 - Reads start from fields such as `subredditInfoById`, `postInfoById`, `user.profile` and `vault.contact`, with the same `t5_` and `t3_` ids as the REST API.
 - Changes take a single `input` object and answer with `ok` plus the result.
+
+## 11. Sign-in for programs is standard OAuth 2, and calls then move to another host
+
+_Seen 2026-12-30 06:05 UTC_
+
+From `@devvit/cli` (`util/auth.js`, `lib/http/oauth.js`, `lib/auth/`).
+
+1. The person approves access at `https://www.reddit.com/api/v1/authorize`, with `response_type=code`, `client_id`, `redirect_uri`, `scope`, `state` and `duration`.
+2. The program swaps the code for tokens at `POST https://www.reddit.com/api/v1/access_token`. It identifies itself with HTTP Basic: the client id, and an empty secret for an installed app.
+3. The answer holds `access_token`, `refresh_token`, `expires_in`, `scope` and `token_type: bearer`. `duration=permanent` is what this tool sends to get a lasting sign-in.
+4. The same address renews the access token (`grant_type=refresh_token`), and `POST /api/v1/revoke_token` ends it.
+5. API calls then go to **`https://oauth.reddit.com`**, not `www`, with `Authorization: Bearer <token>`. Example: `GET /api/v1/me.json`.
+
+The same bearer token also works for GraphQL. So `www` handles people and sign-in, `oauth` handles REST calls from programs, and `gql-fed` handles GraphQL.
