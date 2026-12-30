@@ -25,8 +25,10 @@ python -m safereach import-session x           type your session keys at a hidde
 | `x` | `auth_token`, `ct0` |
 | `linkedin` | `li_at`, `JSESSIONID` |
 
-`setup`, `login` and `import-session` refuse to run without a terminal. This stops an accident, not a hostile agent:
-a program can imitate a terminal. Do not give the agent permission to run these three commands.
+X shows profiles, posts and threads without a login. X search needs a login.
+
+`setup`, `login`, `import-session` and `skill` refuse to run without a terminal. This stops an accident, not a hostile agent:
+a program can imitate a terminal. Do not give the agent permission to run these commands.
 
 ## Use
 
@@ -53,6 +55,24 @@ Each command prints one JSON object. `--limit` is 1 to 25. Each command reads on
 | `BUSY`, `TIMEOUT` | Try one more time later |
 | `SITE_CHANGED` | Tell the user: the tool needs a repair |
 | `NOT_FOUND`, `BAD_INPUT` | Correct the input |
+
+## Connect to X, then to Orca
+
+[Orca](https://github.com/stablyai/orca) runs CLI agents (Claude Code, Codex) in terminals. The agent gets a skill
+file that tells it how to call this tool.
+
+1. In a Windows terminal: `git clone -b claude/busy-euler-xzojpv https://github.com/knowledgemilenk/Random C:\safereach`
+2. `cd C:\safereach`, then `python -m safereach setup`. Type `ACCEPT`.
+3. `python -m safereach login x`. Log in with a secondary account, wait for the home page, close the window.
+   If X refuses the login window, use `python -m safereach import-session x`. In your usual browser, open x.com, then
+   F12 > Application > Cookies > `https://x.com`. Copy the values of `auth_token` and `ct0` to the hidden prompts.
+4. Test: `python -m safereach x search "python" --limit 3`. The result must have `"ok": true`.
+5. `python -m safereach skill`. This writes `safereach/SKILL.md` in `.claude/skills` and `.agents/skills`
+   in your user folder. Do this step again if you move the project folder.
+6. In Orca: Settings > Agents > Agent permissions > **Manual**. The Orca default lets agents run commands without
+   a question. Also, Settings > Terminal: use PowerShell or Command Prompt, not WSL.
+7. Start a **new** Claude Code or Codex session in Orca. Ask: `Use safereach to find 3 X posts about python.`
+8. Approve a command only if it starts with `python -I "C:/safereach/run.py"`, followed by `x`, `reddit` or `linkedin`.
 
 ## Audit
 

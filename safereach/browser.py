@@ -5,6 +5,7 @@ Protocol: Chrome DevTools Protocol, JSON messages that end with a zero byte.
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -85,6 +86,8 @@ class Browser:
         self._next = 0
         self._replies: dict[int, dict] = {}
         self._events: list[str] = []
+        self._replied: list[dict] = []  # data replies that the page received, while capture() runs
+        self._loaded: set[str] = set()
         self._ready = threading.Condition()
         self._closed = False
         self.process, self._write, self._read = _spawn([exe, *args])
@@ -126,6 +129,11 @@ class Browser:
                         self._replies[message["id"]] = message
                     elif message.get("method", "").startswith("Page."):
                         self._events.append(message["method"])
+                    elif message.get("method") == "Network.responseReceived":
+                        if message["params"]["type"] in ("Fetch", "XHR"):
+                            self._replied.append(message["params"])
+                    elif message.get("method") == "Network.loadingFinished":
+                        self._loaded.add(message["params"]["requestId"])
                     self._ready.notify_all()
         with self._ready:
             self._closed = True
@@ -217,6 +225,36 @@ class Browser:
         if not reply["url"].startswith(self.origin + "/"):
             raise ReachError(BLOCKED, "The site sent the request to a different host")
         return reply
+
+    def capture(self, path: str, pattern: str, use, timeout: float = 30):
+        """Open a page and read the data replies that the page itself gets. We send no request of our own.
+
+        `pattern` selects the reply addresses. `use(status, text)` returns None to wait for the next reply.
+        """
+        self._page("Network.enable", {"maxTotalBufferSize": 50_000_000, "maxResourceBufferSize": MAX_BODY})
+        self.open(path)
+        deadline, done = time.monotonic() + timeout, set()
+
+        def ready():
+            return [r for r in self._replied if r["requestId"] in self._loaded and r["requestId"] not in done]
+
+        while (left := deadline - time.monotonic()) > 0:
+            with self._ready:
+                self._ready.wait_for(lambda: ready() or self._closed, left)
+                if self._closed:
+                    raise ReachError(NEED_SETUP, "The browser closed")
+                rows = ready()
+            for row in rows:
+                done.add(row["requestId"])
+                parts = urlsplit(row["response"]["url"])
+                if parts.scheme != "https" or parts.hostname not in policy.DATA_HOSTS[self.site] \
+                        or not re.fullmatch(pattern, parts.path):
+                    continue
+                body = self._page("Network.getResponseBody", {"requestId": row["requestId"]})
+                result = use(row["response"]["status"], "" if body.get("base64Encoded") else body["body"])
+                if result is not None:
+                    return result
+        return None
 
     def cookies(self) -> dict:
         rows = self._page("Network.getCookies", {"urls": [self.origin]})["cookies"]

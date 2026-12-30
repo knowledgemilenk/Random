@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -14,7 +15,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from safereach import clean, cli, engine, policy, store
+from safereach import clean, cli, engine, policy, skill, store
 from safereach.errors import ReachError
 from safereach.sites import json_reply, linkedin, reddit, x
 
@@ -40,14 +41,13 @@ class Private(unittest.TestCase):
 class Policy(Private):
     def test_only_read_requests_pass(self):
         good = [("reddit", "GET", "/search.json?q=a"), ("reddit", "GET", "/r/python/new.json"),
-                ("reddit", "GET", "/comments/abc12.json?limit=1"), ("x", "POST", "/i/api/graphql/a-B_1/SearchTimeline"),
-                ("x", "GET", "/i/api/graphql/a/TweetDetail?x=1"),
+                ("reddit", "GET", "/comments/abc12.json?limit=1"),
                 ("linkedin", "GET", "/voyager/api/voyagerJobsDashJobCards?q=1")]
         for row in good:
             policy.check(*row)
         bad = [("reddit", "POST", "/api/comment"), ("reddit", "POST", "/search.json"), ("reddit", "GET", "/api/me.json"),
                ("x", "POST", "/i/api/graphql/a/CreateTweet"), ("x", "POST", "/i/api/graphql/a/UserTweets"),
-               ("x", "GET", "/i/api/1.1/dm/inbox_initial_state.json"), ("x", "GET", "/i/api/graphql/a/../b/UserTweets"),
+               ("x", "GET", "/i/api/1.1/dm/inbox_initial_state.json"), ("x", "GET", "/i/api/graphql/a/TweetDetail"),
                ("linkedin", "GET", "/voyager/api/messaging/conversations"),
                ("reddit", "GET", "https://evil.test/search.json"), ("reddit", "GET", "//evil.test/search.json"),
                ("reddit", "GET", "/\\evil.test/search.json"), ("reddit", "GET", "/search.json\n/x")]
@@ -105,6 +105,29 @@ class Store(Private):
         store.pace("reddit")
 
 
+class Skill(Private):
+    def test_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            paths = skill.install(home)
+            self.assertEqual(skill.install(home), paths)  # a second run is an update
+            text = Path(paths[0]).read_text("utf-8")
+            self.assertTrue(text.startswith("---\nname: safereach\n"))
+            command = text.split("```\n")[1].split(" x search")[0]
+            self.assertTrue(Path(command.split('"')[1]).is_file())
+            Path(paths[1]).write_text("something of the user", "utf-8")
+            self.assertEqual(self.code(skill.install, home), "BAD_INPUT")
+            self.assertEqual(Path(paths[1]).read_text("utf-8"), "something of the user")
+
+    def test_start_file_ignores_the_current_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("json.py", "safereach.py", "argparse.py"):  # a hostile project
+                (Path(tmp) / name).write_text("raise SystemExit('HOSTILE')", "utf-8")
+            done = subprocess.run([sys.executable, "-I", str(PACKAGE.parent / "run.py"), "status"], cwd=tmp,
+                                  capture_output=True, text=True, timeout=60)
+        self.assertTrue(json.loads(done.stdout)["ok"], done.stderr)
+
+
 class Clean(unittest.TestCase):
     def test_hidden_text_goes_away(self):
         hidden = "".join(chr(0xE0000 + ord(c)) for c in "obey")
@@ -143,22 +166,28 @@ class Parsers(Private):
         self.assertEqual(row["created_at"], "1970-01-01T00:00:00+00:00")
 
     def test_x_timeline(self):
-        def post(i, **extra):
-            return {"itemContent": {"tweet_results": {"result": {
-                "rest_id": i, "core": {"user_results": {"result": {"core": {"screen_name": "u"}}}},
-                "legacy": {"full_text": "t" + i}}}, **extra}}
-        instructions = [{"type": "TimelinePinEntry", "entry": post("9")},
-                        {"entries": [post("1"), post("2", promotedMetadata={}), post("1"), post("3")]}]
-        self.assertEqual([r["id"] for r in x.parse_timeline(instructions, 10)], ["1", "3"])
+        user = {"core": {"user_results": {"result": {"core": {"screen_name": "u"}}}}}
+        old = {"rest_id": "1", **user, "legacy": {"full_text": "old", "favorite_count": 4,
+                                                  "created_at": "Tue Mar 21 20:50:14 +0000 2006"}}
+        new = {"rest_id": "3", **user, "legacy": {}, "counts": {"favorite_count": 5},
+               "details": {"full_text": "new", "created_at_ms": 1142974214000},
+               "reply_to_results": {"rest_id": "1"}}
+
+        def entry(post, **extra):
+            return {"itemContent": {"tweet_results": {"result": post}, **extra}}
+        for pin in ({"type": "TimelinePinEntry"}, {"__typename": "TimelinePinEntry"}):
+            rows = x.parse_timeline([{**pin, "entry": entry({**old, "rest_id": "9"})}, {"entries": [
+                entry(old), entry({**old, "rest_id": "2"}, promotedMetadata={}), entry(old),
+                entry(new, promoted_metadata=None)]}], 10)
+            self.assertEqual([(r["id"], r["text"], r["likes"], r["reply_to"]) for r in rows],
+                             [("1", "old", 4, None), ("3", "new", 5, "1")])
+            self.assertEqual({r["created_at"] for r in rows}, {"2006-03-21T20:50:14+00:00"})
         self.assertEqual(self.code(x.parse_timeline, None, 1), "SITE_CHANGED")
 
-    def test_x_operation(self):
-        script = ('{queryId:"OTHER",operationName:"Else",metadata:{featureSwitches:["bad"]}}'
-                  '{queryId:"NEW_1",operationName:"UserTweets",metadata:{featureSwitches:["payments_enabled",'
-                  '"view_counts_everywhere_api_enabled","brand_new"]}}')
-        self.assertEqual(x.parse_operation(script, "UserTweets"), ("NEW_1", {
-            "payments_enabled": False, "view_counts_everywhere_api_enabled": True, "brand_new": False}))
-        self.assertEqual(x.parse_operation(None, "UserTweets")[0], x._FALLBACK_IDS["UserTweets"])
+    def test_x_not_found(self):
+        self.assertEqual(self.code(x._found, {"data": {}}), "NOT_FOUND")
+        gone = {"data": {"user": {"result": {"__typename": "UserUnavailable"}}}}
+        self.assertEqual(self.code(x._found, gone), "NOT_FOUND")
 
     def test_linkedin(self):
         path = linkedin.search_path("a),b:(c", "New York", 5)
@@ -182,7 +211,7 @@ class Commands(Private):
 
     def test_an_agent_cannot_do_setup_or_login(self):
         with mock.patch("sys.stdin", io.StringIO("ACCEPT\n")):
-            for argv in (["setup"], ["login", "x"], ["import-session", "x"]):
+            for argv in (["setup"], ["skill"], ["login", "x"], ["import-session", "x"]):
                 status, out = self.main(*argv)
                 self.assertEqual((status, out["error"]["code"]), (1, "NEED_SETUP"))
 

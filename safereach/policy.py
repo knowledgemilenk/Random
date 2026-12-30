@@ -27,18 +27,17 @@ LOGIN_HOSTS = (
     "*.arkoselabs.com", "*.funcaptcha.com", "appleid.apple.com", "*.cdn-apple.com",
 )
 
-_ID = r"[A-Za-z0-9_-]+"
-#: (method, path pattern). A POST rule exists only because X uses POST for search.
+#: Hosts that send the data of the page. Browser.capture() reads replies only from these.
+DATA_HOSTS = {"reddit": (), "x": ("x.com", "api.x.com"), "linkedin": ()}
+
+#: (method, path pattern).
 RULES = {
     "reddit": (
         ("GET", r"/search\.json"),
         ("GET", r"/r/[A-Za-z0-9_]{2,21}/(?:hot|new|top|rising)\.json"),
         ("GET", r"/comments/[a-z0-9]{1,12}\.json"),
     ),
-    "x": (
-        ("POST", rf"/i/api/graphql/{_ID}/SearchTimeline"),
-        ("GET", rf"/i/api/graphql/{_ID}/(?:UserByScreenName|UserTweets|TweetDetail)"),
-    ),
+    "x": (),  # the tool sends no request to X: it reads the replies that the X page gets
     "linkedin": (
         ("GET", r"/voyager/api/voyagerJobsDashJobCards"),
     ),

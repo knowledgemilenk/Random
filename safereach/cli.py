@@ -5,8 +5,9 @@ import getpass
 import json
 import shutil
 import sys
+from pathlib import Path
 
-from . import __version__, clean, engine, policy, store
+from . import __version__, clean, engine, policy, skill, store
 from .browser import Browser
 from .errors import BAD_INPUT, BLOCKED, NEED_SETUP, RATE_LIMITED, ReachError
 from .sites import linkedin, reddit, x
@@ -42,6 +43,7 @@ def parser() -> argparse.ArgumentParser:
     setup = commands.add_parser("setup", help="select and install the browser (user only)")
     setup.add_argument("--browser", choices=engine.BROWSERS, default=engine.DEFAULT)
     commands.add_parser("status", help="show the browser and the settings")
+    commands.add_parser("skill", help="tell the AI agents on this computer how to use the tool (user only)")
     for name, text in (("login", "open a window to log in (user only)"),
                        ("import-session", "type session keys at a hidden prompt (user only)"),
                        ("logout", "delete the saved session of one site")):
@@ -139,9 +141,10 @@ def _read(args) -> list:
         store.pace(args.command)
         try:
             with _browser(args.command, show=args.show) as browser:
-                landed = browser.open(module.HOME)
-                if module is linkedin:
-                    linkedin.check_landing(landed)
+                if module.HOME:
+                    landed = browser.open(module.HOME)
+                    if module is linkedin:
+                        linkedin.check_landing(landed)
                 return getattr(module, args.action)(browser, args.target, **options)
         except ReachError as exc:
             if exc.code in (RATE_LIMITED, BLOCKED):
@@ -165,6 +168,9 @@ def run(argv) -> dict:
             found = False
         return {"ok": True, "version": __version__, "browser": name, "installed": found, "data": str(store.root()),
                 **({"warning": engine.CLOAK_WARNING} if name == "cloak" else {})}
+    if args.command == "skill":
+        _person_only()
+        return {"ok": True, "written": skill.install(Path.home())}
     if args.command == "setup":
         return {"ok": True, **_setup(args.browser)}
     return {"ok": True, **{"login": _login, "import-session": _import_session, "logout": _logout}[args.command](args.site)}

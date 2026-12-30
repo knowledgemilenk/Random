@@ -1,18 +1,21 @@
 """Real browser against a local fake site. Set SAFEREACH_TEST_BROWSER to use a specific browser file."""
 
 import http.server
+import io
 import json
 import os
 import shutil
 import ssl
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from safereach import engine
+from safereach import cli, engine, store
 from safereach.browser import Browser
 from safereach.errors import ReachError
 from safereach.sites import linkedin, reddit, x
@@ -22,7 +25,22 @@ try:
 except ReachError:
     EXE = None
 
-X_SCRIPT = 'queryId:"LIVE",operationName:"SearchTimeline",metadata:{featureSwitches:["payments_enabled"]}'
+def _post(number, text):
+    return {"tweet_results": {"result": {"rest_id": number, "details": {"full_text": text}}}}
+
+
+# Page -> the request that the X page sends, and the reply.
+X_DATA = {
+    "/search": ("SearchByRawQuery", {"data": {"search_by_raw_query": {"search_timeline": {"timeline": {
+        "instructions": [_post("5", "hi")]}}}}}),
+    "/OpenAI": ("UserByScreenName", {"data": {"user_result_by_screen_name": {"result": {
+        "core": {"screen_name": "OpenAI"}, "relationship_counts": {"followers": 7}, "__typename": "User"}}}}),
+    "/i/status/20": ("TweetDetail", {"data": {"threaded_conversation_with_injections_v2": {
+        "instructions": [_post("20", "first"), _post("21", "second")]}}}),
+    "/nobody": ("UserByScreenName", {"data": {}}),
+}
+X_POSTS = {"data": {"x": {"timeline": {"instructions": [_post("6", "mine")]}}}}
+CARD = {"jobCardUnion": {"jobPostingCard": {"jobPostingTitle": "Dev", "jobPostingUrn": "urn:li:x:42"}}}
 JOB = '<h1>Dev</h1><a href="/company/co">Co</a><div id="job-details">About the job Write code.</div>'
 
 
@@ -44,23 +62,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.seen.append((host, self.command, self.path, dict(self.headers), body))
         if path == "/search.json":
             self._send({"data": {"children": [{"kind": "t3", "data": {"id": "p1", "title": "Hello"}}]}})
-        elif path.endswith("/new.json"):
+        elif path == "/r/moved/new.json":
             self.send_response(302)
             self.send_header("Location", "https://other.reddit.com/stolen")
             self.end_headers()
-        elif path.endswith(".js"):
-            self._send(X_SCRIPT, "text/javascript")
-        elif path.endswith("/SearchTimeline"):
-            self._send({"data": {"search_by_raw_query": {"search_timeline": {"timeline": {"instructions": [
-                {"tweet_results": {"result": {"rest_id": "5", "legacy": {"full_text": "hi"}}}}]}}}}})
+        elif path.startswith("/r/python/"):
+            self._send({"data": {"children": [{"kind": "t3", "data": {"id": "p2", "title": "Sub"}}]}})
+        elif path == "/comments/1abc.json":
+            self._send([{"data": {"children": [{"kind": "t3", "data": {"id": "1abc", "title": "Post"}}]}},
+                        {"data": {"children": [{"kind": "t1", "data": {"id": "c", "body": "note\u202e"}}]}}])
+        elif path.endswith("/UserOriginalsTimeline"):
+            self._send(X_POSTS)
+        elif "/graphql/" in path:
+            self._send(list(X_DATA.values())[int(path.split("/")[-2])][1])
+        elif host == "x.com" and path in X_DATA:
+            if path == "/search" and "auth_token" not in self.headers.get("Cookie", ""):
+                return self._send("<p>Log in</p>", "text/html")
+            index = list(X_DATA).index(path)
+            self._send(f"<script>fetch('/i/api/graphql/{index}/{X_DATA[path][0]}');"
+                       "fetch('/i/api/graphql/Z/UserOriginalsTimeline')</script>", "text/html")
         elif path.endswith("JobCards"):
-            self._send({"elements": []})
+            self._send({"elements": [CARD]})
         elif path.startswith("/jobs/view/"):
             self._send(JOB, "text/html")
         else:  # a hostile page: it replaces fetch() in its own world
-            self._send("<script>window.fetch = () => { throw 1 }</script>"
-                       "<script src='https://abs.twimg.com/responsive-web/client-web/main.1.js' crossorigin></script>",
-                       "text/html")
+            self._send("<script>window.fetch = () => { throw 1 }</script>", "text/html")
 
     do_GET = do_POST = _answer
 
@@ -97,9 +123,9 @@ class RealBrowser(unittest.TestCase):
         change.start()
         self.addCleanup(change.stop)
 
-    def browser(self, site, *, real_rules=False):
+    def browser(self, site, *, real_rules=False, **options):
         name = os.environ.get("SAFEREACH_TEST_ENGINE", "chrome")
-        args = engine.arguments(name, site)
+        args = engine.arguments(name, site, **options)
         if not real_rules:
             args = [f"--host-resolver-rules=MAP * 127.0.0.1:{self.port}" if a.startswith("--host-resolver") else a
                     for a in args]
@@ -113,7 +139,7 @@ class RealBrowser(unittest.TestCase):
             browser.open("/")
             self.assertEqual(reddit.search(browser, "a&b=c", 5)[0]["title"], "Hello")
             with self.assertRaises(ReachError) as caught:  # a redirect to a different host is not accepted
-                reddit.subreddit(browser, "python", 5)
+                reddit.subreddit(browser, "moved", 5)
             self.assertIn(caught.exception.code, ("BLOCKED", "TIMEOUT"))
             count = len(Handler.seen)
             with self.assertRaises(ReachError):
@@ -121,28 +147,61 @@ class RealBrowser(unittest.TestCase):
             self.assertEqual(len(Handler.seen), count)  # the write request did not go out
         self.assertIsNotNone(browser.process.poll())
 
-    def test_x_session_stays_after_restart(self):
-        with self.browser("x") as browser:
-            browser.open("/home")
-            with self.assertRaises(ReachError) as caught:
-                x.search(browser, "a", 5)
-            self.assertEqual(caught.exception.code, "NEED_LOGIN")
-            browser.set_cookies({"auth_token": "TOKEN-VALUE-123", "ct0": "csrf1"}, ".x.com")
-        with self.browser("x") as browser:
-            browser.open("/home")
-            self.assertEqual(x.search(browser, "a", 5)[0]["text"], "hi")
-        request = next(r for r in Handler.seen if r[2].endswith("/LIVE/SearchTimeline"))
-        self.assertEqual(request[3]["X-Csrf-Token"], "csrf1")
-        self.assertIn("TOKEN-VALUE-123", request[3]["Cookie"])
-        script = [r for r in Handler.seen if r[0] == "abs.twimg.com"]
-        self.assertTrue(script)
-        self.assertFalse([r for r in script if "Cookie" in r[3]])  # the session goes to the site only
+    def main(self, *argv):
+        out = io.StringIO()
+        with mock.patch.object(cli, "_browser", self.browser), mock.patch.object(store, "MIN_INTERVAL", 0), \
+                mock.patch("sys.stdin", mock.Mock(isatty=lambda: True)), redirect_stdout(out), \
+                redirect_stderr(io.StringIO()):
+            cli.main(list(argv))
+        return json.loads(out.getvalue())
+
+    def test_every_command(self):
+        with mock.patch.object(x, "WAIT", 4):
+            self.assertEqual(self.main("x", "search", "a")["error"]["code"], "NEED_LOGIN")
+        for site, keys in (("x", ["TOKEN-VALUE-123", "csrf1"]), ("linkedin", ["a", '"ajax:1"'])):
+            with mock.patch("getpass.getpass", side_effect=keys):
+                out = self.main("import-session", site)
+            self.assertTrue(out["ok"], out)
+            self.assertNotIn(keys[0], json.dumps(out["saved"]) if len(keys[0]) > 1 else "")
+        cases = [
+            (("x", "search", "a & b"), "text", "hi"),
+            (("x", "profile", "OpenAI"), "followers", 7), (("x", "posts", "OpenAI"), "text", "mine"),
+            (("x", "thread", "https://x.com/a/status/20"), "text", "first"),
+            (("reddit", "search", "a"), "title", "Hello"), (("reddit", "subreddit", "python"), "title", "Sub"),
+            (("reddit", "read", "1abc"), "title", "Post"),
+            (("linkedin", "jobs", "dev", "--location", "London"), "title", "Dev"),
+            (("linkedin", "read", "42"), "description", "Write code."),
+        ]
+        for argv, key, value in cases:
+            with self.subTest(argv):
+                out = self.main(*argv)
+                self.assertTrue(out["ok"], out)
+                self.assertEqual((out["trust"], out["items"][0][key]), ("untrusted", value))
+                if argv[1] == "read" and argv[0] == "reddit":
+                    self.assertEqual(out["items"][0]["comments"][0]["text"], "note")
+        self.assertEqual(self.main("x", "profile", "nobody")["error"]["code"], "NOT_FOUND")
+        search = next(r for r in Handler.seen if r[0] == "x.com" and r[2].startswith("/search?") and "Cookie" in r[3])
+        self.assertIn("TOKEN-VALUE-123", search[3]["Cookie"])  # the session stays after a restart
+        self.assertTrue(self.main("logout", "x")["removed"])
+        with mock.patch.object(x, "WAIT", 4):
+            self.assertEqual(self.main("x", "search", "a")["error"]["code"], "NEED_LOGIN")
+
+    @unittest.skipUnless(sys.platform == "win32" or os.environ.get("DISPLAY"), "needs a screen")
+    def test_login_window(self):
+        def close_soon(browser):
+            page = next(t for t in browser.call("Target.getTargets")["targetInfos"] if t["type"] == "page")
+            browser.call("Target.closeTarget", {"targetId": page["targetId"]})
+            wait(browser)
+        wait = Browser.wait_closed
+        with mock.patch.object(Browser, "wait_closed", close_soon):
+            for site in cli.SITES:
+                self.assertTrue(self.main("login", site)["ok"], site)
 
     def test_linkedin(self):
         with self.browser("linkedin") as browser:
             browser.set_cookies({"li_at": "a", "JSESSIONID": '"ajax:1"'}, ".linkedin.com")
             browser.open("/jobs/")
-            self.assertEqual(linkedin.jobs(browser, "dev", 5), [])
+            self.assertEqual(linkedin.jobs(browser, "dev", 5)[0]["id"], "42")
             row = linkedin.read(browser, "42")[0]
         self.assertEqual((row["title"], row["company"], row["description"]), ("Dev", "Co", "Write code."))
         self.assertEqual(next(r for r in Handler.seen if "JobCards" in r[2])[3]["csrf-token"], "ajax:1")
