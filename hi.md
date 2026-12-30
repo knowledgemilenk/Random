@@ -193,3 +193,24 @@ From the settings of `@devvit/cli` (`lib/config.js`), which list each production
 - GraphQL is a third service, `reddit-service-graphql`.
 
 Reading: requests to `www.reddit.com` are routed by path, either to Shreddit for pages or to r2 for `/api/...`. The routing itself is an inference from these settings. I could not watch it happen.
+
+## 13. The backend is an old monolith surrounded by separate services
+
+_Seen 2026-12-30 06:06 UTC_
+
+From source comments in `@devvit/protos` that say where a definition was copied from.
+
+| Service | Role, as far as the comments show |
+|---|---|
+| `r2` | the original Python application. Its API controller is one file with more than 8,500 lines |
+| `reddit-service-graphql` | the GraphQL service. The code referenced is Python |
+| `reddit-service-award` | awards. The code referenced is Python |
+| `reddit-service-pay-api` | payments, defined in Protocol Buffers |
+| `account-api`, `media-api` | accounts and media, defined in Protocol Buffers |
+| `data-api-firehose` | a stream of Reddit data for organizations that subscribe to it |
+| `devplatform-api` | the developer platform |
+
+- The older pieces referenced are Python, and the newer ones are defined by Protocol Buffers schemas. The developer platform generates Go from them.
+- Shared tools named in comments: **Decider** picks which variant of an experiment a user gets, and **dynconfig** changes settings while services are running.
+
+Limit: this lists only the services that the developer platform happens to mention. The real number is certainly higher.
