@@ -333,3 +333,19 @@ From `@devvit/ui-renderer` 0.13.9, the part of the web client that draws app pos
 - The `@reddit/faceplate`, `@reddit/rpl-web` and `@reddit/baseplate` packages are named as dependencies but are not on public npm, so their code could not be read.
 
 Limit: this package only covers app posts. That the whole site is built this way is not shown here. It does fit a [public comment from August 2024](https://news.ycombinator.com/item?id=41216242), which describes the newest Reddit site as "not the React version, but the Lit version that's replacing it".
+
+## 21. Live updates reach a post through the page around it
+
+_Seen 2026-12-30 06:12 UTC_
+
+From `realtime.proto` and `event.proto` in `@devvit/protos`, and the code of `@devvit/realtime`.
+
+- The `Realtime` service has two calls: `Send` puts a message on a named channel, and `Subscribe` opens a stream for a list of channels.
+- An app sends from its own server. The app's page only listens.
+- The page does not open a connection itself. It gives the client around it the full list of channels it wants, each time that list changes. The client then subscribes or unsubscribes.
+- Messages come back to the page as ordinary browser `message` events of type `devvit-message`. There are three kinds: subscribed, unsubscribed, and data.
+- A comment in the schema says the client receives these messages "on a websocket connection".
+- The client adds a prefix to each channel name, and the library removes it again. Presumably this keeps two apps with the same channel name apart.
+- WebSockets are also used for uploads: a request to upload a widget image returns a storage form and a `websocket_url`, presumably to report when the image is ready.
+
+Not seen: the address of the live connection. It is not in any of the published packages.
