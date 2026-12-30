@@ -448,3 +448,17 @@ From `@devvit/web-view-scripts` 0.15.9, `telemetry.proto`, and the response head
 
 - The home page response asks the browser itself to report on its network requests to Reddit (Network Error Logging). It asks for all of them, successful or not, and for static files 2%.
 - Those reports go to `w3-reporting-nel.reddit.com`. A second address, `w3-reporting-csp.reddit.com`, collects cases where the browser blocked something under the page's security rules.
+
+## 27. Experiments decide who sees what, and being counted is a separate step
+
+_Seen 2026-12-30 06:16 UTC_
+
+From `experiments.proto`, `feature.proto`, `context.proto` and `user.proto` in `@devvit/protos`.
+
+- A system called **Decider** gives a user one variant of an experiment, looked up by the experiment's name.
+- Getting a variant and being counted are two steps. The second is called *exposure*. The schema says to record it "where experiment behavior diverges, including for control users". So people who never reach the changed part need not be counted.
+- If Decider does not answer, the app gets no variant and carries on. A broken experiment does not break the page.
+- Variants also reach app pages with the post itself: its GraphQL data holds a list of experiment names and variants. One real name in the code is `devvit_require_trusted_events`.
+- Only Reddit's own apps may use the experiments service.
+- The REST API has an older form of the same idea. The account record has a `features` field with 37 entries. Most are on/off switches, such as `chat` and `live_comments`, and three are experiments with an id, an owner and a variant.
+- 7 of the 37 have `mweb` and `xpromo` in their name, presumably the prompts on the mobile site to open the app.
