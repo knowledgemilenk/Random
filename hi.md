@@ -310,3 +310,26 @@ From the `DataApiAdmin` service, `options.proto`, `filter.proto` and the researc
 - Deletions are part of the feed, presumably so that a customer can remove content that people deleted.
 - Researchers have their own records, separate from commercial organizations.
 - Items carry safety information for filtering: approval state, sexually explicit content, an abuse score for comments, and scores named "Perspective".
+
+## 20. The web front end is built from web components, and the same template is drawn in two places
+
+_Seen 2026-12-30 06:12 UTC_
+
+From `@devvit/ui-renderer` 0.13.9, the part of the web client that draws app posts. Reddit publishes it on npm.
+
+- Each piece of the page is a custom HTML element, written with the open library **Lit** and styled with Tailwind.
+- The first part of an element's name tells which layer it belongs to:
+
+| Name starts with | What it is | Examples |
+|---|---|---|
+| `faceplate-` | basic building blocks | form, text input, switch, carousel, progress |
+| `rpl-` | design system pieces | dialog, modal card |
+| `shreddit-` | the web application itself | video player |
+| `devvit-` | app posts | custom post, form dialog, web view |
+
+- The same template can be drawn on the server and in the browser. On the server, Reddit's own library (`@reddit/baseplate/html`) turns it into HTML. For the browser, the build swaps that library for Lit. A comment in the build script explains this: the Reddit library is "a server-side only library and should not be used in the browser".
+- Elements do not call each other. They send an event up the page, and whatever surrounds them reacts. For example, `faceplate-alert` asks the page to show a short message.
+- An app post that scrolls out of view is paused. What it wanted to do waits until it is visible again.
+- The `@reddit/faceplate`, `@reddit/rpl-web` and `@reddit/baseplate` packages are named as dependencies but are not on public npm, so their code could not be read.
+
+Limit: this package only covers app posts. That the whole site is built this way is not shown here. It does fit a [public comment from August 2024](https://news.ycombinator.com/item?id=41216242), which describes the newest Reddit site as "not the React version, but the Lit version that's replacing it".
