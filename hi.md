@@ -512,3 +512,16 @@ The client keeps the fields that every post has: title, community, flair, NSFW a
 4. The app creates the post and answers with the same request id, plus the new post's id or an error code.
 
 The error codes admit when the outcome is unknown. For a timeout or a network error, the schema says that a post may still have been created. So a client should check before it tries again.
+
+## 30. Ads arrive as posts, and app posts can be ads too
+
+_Seen 2026-12-30 06:17 UTC_
+
+From `context.proto`, `ads.proto`, `app_info.proto` and `promoted_telemetry.proto` in `@devvit/protos`, and the code of `@devvit/ads`.
+
+- In GraphQL an ad has its own type, `AdPost`. When the ad is an app post, the client (web, iOS or Android) copies the ad's data from that answer into the app's page while drawing it. The limit is 2 KB.
+- The example in the schema is a click address, `https://alb…`, presumably the place that counts clicks on ads.
+- Each app has a mark that says whether it is used as an ad. Once such an app has been reviewed and published, the mark stays for good unless a Reddit admin changes it.
+- An app inside an ad can report set steps: `start`, `select`, `complete`, `fail`, `retry`, `showResult`, `cta`, and three free ones. The limit is 50 a minute.
+- Advertisers see the counts in Reddit Ads Manager at `ads.reddit.com`.
+- Each subreddit's record has a field called `advertiser_category`.
