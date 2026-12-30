@@ -144,7 +144,7 @@ From field comments and examples in `@devvit/protos`.
 - A separate low-quality file (`DASH_96.mp4`) feeds the preview shown while dragging the progress bar.
 - Each video has a `transcoding_status`, so uploads are converted in the background after posting.
 - "GIFs" are stored as video, marked with `is_gif`.
-- Uploads of widget images go through a "lease": the client asks `POST /r/{subreddit}/api/widget_image_upload_s3` for permission, and the route's name shows that the file then goes to Amazon S3.
+- Widget images are uploaded with a "lease". The client asks `POST /r/{subreddit}/api/widget_image_upload_s3`, gets the form fields for a direct upload to Amazon S3 plus a WebSocket address, and sends the file to S3 itself. The file never passes through Reddit's own servers.
 
 ## 10. GraphQL: one address, named queries, no query text sent
 
