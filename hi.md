@@ -114,3 +114,15 @@ Every object has an id made of a type prefix and a short code, such as `t3_abc12
 - A comment points to its post (`link_id`, always `t3_`) and to what it answers (`parent_id`, `t1_` or `t3_`). Those two fields are enough to rebuild the tree.
 - Text comes twice, as Markdown (`body`) and as ready-made HTML (`body_html`).
 - `subreddit_type` includes the value `user`: a user's profile is handled as a kind of subreddit.
+
+## 8. Paging uses object ids as cursors, not page numbers
+
+_Seen 2026-12-30 06:04 UTC_
+
+From the `Listing` message and the route templates in `@devvit/protos`.
+
+- Lists come in one envelope: `{ "kind": "Listing", "data": { "after", "before", "children", "dist" } }`. `children` holds the items and `dist` counts them.
+- To get the next page, send the `after` value back as a parameter. `before` goes the other way.
+- The list routes share the same five parameters: `after`, `before`, `count`, `limit`, `show`. 22 of the 49 `GET` routes take both `after` and `before`.
+- This suits a feed that changes all the time: a page number would shift when new posts arrive, a cursor does not.
+- Comments page differently. A long thread comes back with "more" entries, which hold only a `count` and a list of child ids. The client asks for those with `GET /api/morechildren`, giving the ids and the post's `link_id`.
