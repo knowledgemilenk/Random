@@ -91,3 +91,26 @@ From `devvit.plugin.redditapi.*` in `@devvit/protos`. Of 197 methods, 151 declar
 **Newer areas look like modern REST,** with resources and `PUT`/`DELETE`: `/api/v1/{subreddit}/removal_reasons/{reason_id}`, `/api/mod/conversations/{conversation_id}`, `/api/mod/notes`, `/r/{subreddit}/api/widget/{id}`.
 
 So three styles from different periods live side by side: page addresses plus `.json`, verb endpoints, and resource endpoints.
+
+## 7. Everything is a "thing" with a typed id
+
+_Seen 2026-12-30 06:04 UTC_
+
+From `thing_type.proto` and `common_msg.proto` in `@devvit/protos`.
+
+Every object has an id made of a type prefix and a short code, such as `t3_abc123`. The prefix numbers match the `ThingType` list:
+
+| Prefix | Object |
+|---|---|
+| `t1_` | comment |
+| `t2_` | account |
+| `t3_` | post |
+| `t4_` | message |
+| `t5_` | subreddit |
+| `t6_` | award |
+
+- The REST API wraps each object as `{ "kind": "t3", "data": { ... } }`, so the type is known before the content is read.
+- Posts and comments share **one** object, `RedditObject`, with over 100 optional fields. A comment fills `body`, `parent_id` and `link_id`. A post fills `title`, `selftext` and `url`.
+- A comment points to its post (`link_id`, always `t3_`) and to what it answers (`parent_id`, `t1_` or `t3_`). Those two fields are enough to rebuild the tree.
+- Text comes twice, as Markdown (`body`) and as ready-made HTML (`body_html`).
+- `subreddit_type` includes the value `user`: a user's profile is handled as a kind of subreddit.
